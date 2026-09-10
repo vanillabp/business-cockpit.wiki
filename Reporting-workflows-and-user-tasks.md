@@ -55,8 +55,8 @@ not fit, say so:
 public UserTaskDetails retrievePayment(...)
 ```
 
-`id` names the BPMN element id instead, and a method naming the element id wins over one naming the
-task definition. The annotation may be repeated, which is how one method serves several tasks:
+`id` names the BPMN element id instead. Write one of the two on an occurrence, not both. The
+annotation may be repeated, which is how one method serves several tasks:
 
 ```java
 @UserTaskDetailsProvider(taskDefinition = "RISK_ASSESSMENT")
