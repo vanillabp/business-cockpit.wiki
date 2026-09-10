@@ -1,0 +1,178 @@
+The cockpit is one service, the applications running the workflows are others, and the user sees one
+web application. This page says how that is put together, and it is the page every other one builds
+on.
+
+1. [The parts and how they fit](#the-parts-and-how-they-fit)<br>
+   The cockpit server, the workflow modules, and the browser which is served by both.
+1. [Module federation and the proxy](#module-federation-and-the-proxy)<br>
+   How a form written in a workflow module ends up inside a cockpit screen.
+1. [The path a report takes](#the-path-a-report-takes)<br>
+   From an event in the engine to a row in a list, step by step.
+1. [Why the store is a document database](#why-the-store-is-a-document-database)<br>
+   What the lists have to do that a table cannot.
+1. [What it is built from](#what-it-is-built-from)<br>
+   The technologies, and what each of them is there for.
+
+## The parts and how they fit
+
+The Business Cockpit is a microservice. It serves the user interface, keeps what has been reported
+to it, and answers the user interface's questions. It runs nothing else.
+
+A workflow module is a bundle inside a business application: the BPMN files, the business code which
+serves them, and the user interface for the user tasks of those workflows. It has its own release
+cycle. An application may hold one workflow module or several, and several applications may report
+to the same cockpit.
+
+Two libraries connect the two sides. The cockpit adapter goes into the workflow module and reports
+what happens there. The BPMS adapter runs the workflows and is VanillaBP's own; the cockpit adapter
+sits next to it and only listens.
+
+```mermaid
+flowchart TB
+    B["Browser<br>one web application"]
+
+    subgraph C["Business Cockpit server"]
+        UI["React application<br>and bc-ui components"]
+        GUI["GUI API<br>lists, search, one task"]
+        BPMS["BPMS API<br>takes in what is reported"]
+        PROXY["Proxy<br>to the workflow modules"]
+        DB[("MongoDB<br>modules, workflows, user tasks")]
+    end
+
+    subgraph W["Workflow module, inside a business application"]
+        BIZ["Business code<br>details providers"]
+        CA["Cockpit adapter"]
+        BA["VanillaBP BPMS adapter"]
+        OB[("Outbox store<br>next to the workflow aggregate")]
+        FED["Federated user interface<br>forms and status sites"]
+    end
+
+    E["BPMS<br>Camunda 7, Camunda 8, ..."]
+
+    B --> UI
+    UI --> GUI
+    GUI --> DB
+    BPMS --> DB
+    B -. "forms, loaded through" .-> PROXY
+    PROXY --> FED
+    CA --> OB
+    OB --> BPMS
+    CA --> BIZ
+    BA --> E
+    E --> CA
+```
+
+The browser talks to the cockpit and to nothing else. Everything a workflow module serves reaches
+the browser through the cockpit's proxy, so there is one origin, one session and one place where
+access is decided. [Security](Security) is about that.
+
+## Module federation and the proxy
+
+The cockpit cannot know the forms of a workflow module. They are written by the team which wrote the
+workflow, they change with it, and they are deployed with it. So they are not built into the cockpit
+at all. They are loaded at the moment they are needed, from the workflow module which serves them,
+using [module federation](https://webpack.js.org/concepts/module-federation/).
+
+A workflow module registers itself with the cockpit while it starts. The registration says where the
+module answers and where its user interface is served from. From then on the cockpit offers a path
+of its own for that module and forwards everything below it, so the browser loads the form from the
+cockpit's address even though the workflow module produced it. That is what keeps the browser on one
+origin.
+
+What a workflow module publishes this way is a small, fixed set: the form of a user task, the status
+site of a business case, and the column definitions and cell renderers of the two lists.
+[User task forms and status sites](User-task-forms-and-status-sites) says what each of them is
+handed. A module may publish more parts than those, which a cockpit of your own can then place in
+its own screens.
+
+## The path a report takes
+
+Nothing appears in a list unless a workflow module reported it. A report is not sent while the
+engine is working. It is written down first and sent afterwards, so that a workflow which is rolled
+back reports nothing and a cockpit which is down loses nothing.
+
+```mermaid
+sequenceDiagram
+    participant E as BPMS
+    participant A as Cockpit adapter
+    participant O as Outbox store
+    participant D as Outbox dispatcher
+    participant P as Your details provider
+    participant S as Cockpit server
+    participant B as Browser
+
+    E->>A: a user task was created
+    A->>O: one entry, in the workflow's own transaction
+    O-->>O: the transaction commits
+    D->>E: what is this task now?
+    D->>P: enrich it
+    P-->>D: title, columns, candidates
+    D->>S: the report, over REST or Kafka
+    S->>S: stored, and the change stream fires
+    S->>B: the list updates itself
+```
+
+The steps in words:
+
+1. The engine does something the cockpit cares about: a user task is created, changed, completed or
+   cancelled, or a workflow starts or ends. The cockpit adapter of that BPMS hears it. How it hears
+   it differs per engine, and each adapter's own wiki describes that.
+2. The adapter writes one outbox entry. The entry carries identifiers and nothing else, and it goes
+   into the same store and the same transaction as the workflow aggregate the event is about. Until
+   that transaction commits, nothing has happened.
+3. VanillaBP's outbox dispatches the entry afterwards. Now the adapter asks the engine what the task
+   or the workflow looks like at this moment, calls your `@UserTaskDetailsProvider` or
+   `@WorkflowDetailsProvider` method to enrich it, and renders the titles from your templates.
+4. The result goes to the cockpit server, over REST or over Kafka.
+   [Connecting a workflow module](Connecting-a-workflow-module) says how that is configured.
+5. The cockpit stores it and tells every open browser about it, so a list which is on screen updates
+   itself.
+
+Two things follow from reading at step 3 rather than at step 1. A report carries the state at the
+moment it is sent, not at the moment the event happened, so a burst of changes to one task arrives
+as one report. And a send which fails leaves the entry where it is, so it is repeated until it gets
+through.
+
+## Why the store is a document database
+
+The cockpit does not know what a list column holds. A workflow module reports business data of its
+own, an amount here and a customer there, and the user wants to search, sort and filter by exactly
+that. A schema would have to be known before the first workflow module ever registers, and it never
+is.
+
+That is what a document database is for. The cockpit keeps what was reported as it was reported, and
+indexes it as it arrives.
+
+It uses [MongoDB](https://www.mongodb.com/docs/manual/administration/install-community/) from
+version 4.4 on. MongoDB has to run as a replica set, because the cockpit reads its change stream and
+MongoDB offers that on a replica set only. The change stream is where the live updates of the lists
+come from. Compatible databases work as well;
+[Azure Cosmos DB for MongoDB](https://learn.microsoft.com/en-us/azure/cosmos-db/mongodb/introduction)
+is in use, and the
+[Oracle Database API for MongoDB](https://docs.oracle.com/en/database/oracle/mongodb-api/) and
+[FerretDB](https://www.ferretdb.com/) are candidates nobody has tried yet.
+
+## What it is built from
+
+The server is a Spring Boot application on Java 21, written in blocking style on Spring MVC with
+virtual threads. It used to be reactive, and virtual threads made that trade pointless: a thread
+waiting for MongoDB or for a workflow module behind the proxy costs almost nothing now, so the code
+can be plain Java without giving up concurrency. The two parts which looked like arguments for
+staying reactive are not: the live updates are `SseEmitter` instances a scheduled collector writes
+to, and the proxy copies each exchange chunk by chunk rather than buffering it. Both cost one
+virtual thread while they are open.
+
+The delivered user interface is a React application. It uses the components of the NPM package
+`@vanillabp/bc-ui`, and a workflow module's own parts use `@vanillabp/bc-shared`, which both sides
+share.
+
+The user interface is also the part which fits an organisation least well. Every company brings its
+own framework, its own version of it, its own component library and its own design, so the delivered
+application gets copied and rebuilt, and the copy drifts away from what the cockpit expects of it.
+Today the answer is to treat the React application as an example and to write your own against the
+same APIs; [Customizing the user interface](Customizing-the-user-interface) says how far that gets
+you and where it hurts.
+
+The reports arrive over REST or over Kafka, both described by an OpenAPI specification the clients
+and servers are generated from. That is why a workflow module needs no cockpit library of its
+vendor's making to report: the interface is written down.
