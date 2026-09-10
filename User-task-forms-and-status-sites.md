@@ -1,0 +1,235 @@
+The cockpit shows your user tasks and your business cases in its lists. What a user sees after
+clicking one is yours: a form for the task, a page for the case. Your workflow module serves those,
+and the cockpit loads them into its own screens.
+
+The mechanism is [module federation](https://webpack.js.org/concepts/module-federation/). Your build
+produces a `remoteEntry.js`, the cockpit loads it from your module through its proxy, and pulls the
+parts it needs out of it.
+
+1. [The four parts](#the-four-parts)<br>
+   What the cockpit asks for, and the exports it expects to find.
+1. [The build](#the-build)<br>
+   The plugin configuration, the name which has to match, and the public path.
+1. [The form of a user task](#the-form-of-a-user-task)<br>
+   What a form is handed and what it may do with it.
+1. [The status site of a case](#the-status-site-of-a-case)<br>
+   The same for a business case, including its user tasks.
+1. [The columns of the two lists](#the-columns-of-the-two-lists)<br>
+   Which columns your module contributes and what a column may say.
+1. [Rendering a cell yourself](#rendering-a-cell-yourself)<br>
+   When the default cell is not enough.
+1. [Parts of your own](#parts-of-your-own)<br>
+   Publishing more than the four, for a cockpit which asks for them.
+
+## The four parts
+
+Four names, and the cockpit asks for exactly these:
+
+| Exposed module | Named exports the cockpit reads |
+|---|---|
+| `UserTaskForm` | `UserTaskForm`, `buildTimestamp` |
+| `WorkflowPage` | `WorkflowPage`, `buildTimestamp` |
+| `UserTaskList` | `userTaskListColumns`, `UserTaskListCell`, `buildTimestamp` |
+| `WorkflowList` | `workflowListColumns`, `WorkflowListCell`, `buildTimestamp` |
+
+The names are the contract. A module which exposes `UserTaskForm` but exports the component under a
+different name is loaded and then renders nothing.
+
+`buildTimestamp` is what says a part has finished loading. Export it from every one of the four, as
+a `Date`, and let your build fill it in. Without it the cockpit keeps waiting for that part.
+`buildVersion` is conventional next to it and useful in your own screens, and the cockpit itself
+does not read it.
+
+You do not have to expose all four. A workflow module with no status site exposes three, and the
+cockpit falls back to its own defaults for what is missing.
+
+## The build
+
+The delivered example is `development/simulator/src/main/webapp-react` of the cockpit repository. It
+is a Create React App project with [craco](https://craco.js.org/) on top, and the whole switch
+between developing and shipping is one condition in `craco.config.js`:
+
+```javascript
+webpack: {
+  configure: {
+    ...(process.env.NODE_ENV !== 'production'
+       ? { entry: './test/index.tsx' }              // the dev shell
+       : { output: { publicPath: '/wm/TestModule/' } }),
+  },
+  plugins: {
+    remove: process.env.NODE_ENV !== 'production'
+        ? []
+        : [ 'HtmlWebpackPlugin', 'MiniCssExtractPlugin' ],
+    add: [
+      new DefinePlugin({
+        'process.env.BUILD_TIMESTAMP': `'${new Date().toISOString()}'`,
+        'process.env.BUILD_VERSION': `'${parseVersion()}'`,
+      }),
+      ...(process.env.NODE_ENV !== 'production'
+          ? []
+          : [ new ModuleFederationPlugin({
+                name: "TestModule",
+                filename: 'remoteEntry.js',
+                exposes: {
+                  UserTaskList: './src/UserTaskList',
+                  UserTaskForm: './src/UserTaskForm',
+                  WorkflowPage: './src/WorkflowPage',
+                  WorkflowList: './src/WorkflowList',
+                },
+                shared: {
+                  react: { singleton: true, requiredVersion: dependencies["react"] },
+                  "react-dom": { singleton: true, requiredVersion: dependencies["react-dom"] },
+                  "react-router-dom": { singleton: true, requiredVersion: dependencies["react-router-dom"] },
+                },
+              }) ]),
+    ]
+  }
+},
+```
+
+Three details decide whether the cockpit finds anything.
+
+`name` has to be your workflow module id with every hyphen replaced by an underscore. The cockpit
+looks for a global of that name after loading your script, so a module called `taxi-ride` builds
+under `taxi_ride`.
+
+`publicPath` has to be the proxy path of your module, `/wm/<workflow-module-id>/`. The bundle asks
+for its own chunks from there, and the cockpit serves it under that path rather than under yours.
+The example writes it into the configuration; deriving it from `document.currentScript.src` at
+runtime works too and is one thing less to keep in step.
+
+The shared packages have to be shared as singletons. The cockpit shares `react`, `react-dom`,
+`react-router-dom`, `grommet`, `i18next` and `react-i18next`, and anything you share has to be among
+them.
+
+Your configuration then says where the file is:
+
+```yaml
+vanillabp:
+  workflow-modules:
+    taxi-ride:
+      cockpit:
+        ui-uri-type: WEBPACK_MF_REACT
+        ui-uri-path: /remoteEntry.js
+```
+
+`ui-uri-type` has a second value, `EXTERNAL`, meant for a module which brings its own page rather
+than a federated component. The delivered user interface does not act on it today: it loads
+`WEBPACK_MF_REACT` and refuses everything else.
+
+## The form of a user task
+
+```tsx
+import { UserTaskForm } from '@vanillabp/bc-shared';
+import { BcUserTask } from '@vanillabp/bc-types';
+
+export const UserTaskForm: UserTaskForm = ({ userTask }) => { ... };
+```
+
+One property, the user task. `BcUserTask` is what the cockpit knows about the task, which is what
+your details provider reported, plus a few things the form can do with it: `open`,
+`navigateToWorkflow`, `assign`, `unassign`, `claim` and `unclaim`.
+
+Completing the form is not the cockpit's business. Your form calls your own application's API, and
+the browser reaches it under `/wm/<workflow-module-id>/...`, which the cockpit proxies. The session
+cookie travels with that request, so your application knows who is filling the form in;
+[Security](Security) says what your side has to do with it.
+
+When your API completed the task, the engine says so, your adapter reports it, and the list updates
+itself. You do not tell the cockpit anything.
+
+## The status site of a case
+
+```tsx
+export const WorkflowPage: WorkflowPage = ({ workflow }) => { ... };
+```
+
+`BcWorkflow` carries what was reported about the case, `navigateToWorkflow`, and `getUserTasks`,
+which fetches the tasks of this case:
+
+```typescript
+const tasks = await workflow.getUserTasks(activeOnly, limitToCurrentUsersPermissions);
+```
+
+The second argument is the `llatcup` question from [Security](Security). Pass `true` and you get the
+tasks this user could work on, pass `false` and you get every task of the case. A page saying where
+a case stands usually wants `false`, a page saying what the reader has to do wants `true`.
+
+An action on the page, cancelling a case for instance, calls your own API the same way a form does.
+The cockpit never cancels anything.
+
+## The columns of the two lists
+
+A list holds tasks and cases of several workflow modules at once, so each module says which columns
+it wants. The function is asked once per definition rather than once per row: once per task
+definition for the task list, once per BPMN process for the case list.
+
+```typescript
+export const userTaskListColumns: ColumnsOfUserTaskFunction = userTask => [
+  {
+    title: { en: 'Customer', de: 'Kunde' },
+    path: 'details.customer.name',
+    type: 'value',
+    priority: 3,
+    width: '10rem',
+    show: true,
+    sortable: true,
+    filterable: true,
+    resizeable: true,
+  },
+];
+```
+
+`path` reaches into what you reported. `details.customer.name` is the `details` map of
+[Reporting workflows and user tasks](Reporting-workflows-and-user-tasks), so the column and the
+provider method have to agree on the key. `path` is also what the columns of different definitions
+are merged by, and what the cockpit sorts by on the server.
+
+`title` is one text per language. `type` decides the rendering: `value`, `i18n` for a text which is
+itself a map of languages, `person`, `date`, `date-time` or `time`. `priority` orders the columns,
+lowest first. `width` is a CSS size, and the empty string means "take the rest". `show` may hide a
+column the user can switch on. `sortable` shows the sort arrows. `resizeable` lets the user drag the
+column's edge.
+
+`filterable` is declared and set everywhere, and nothing reads it today. A column is not filtered by
+writing it.
+
+The cockpit adds its own columns where you named none of them: the selection box, the title, and for
+user tasks the assignee and the candidates.
+
+## Rendering a cell yourself
+
+Where the value is not what should be shown, export a cell:
+
+```tsx
+export const UserTaskListCell: UserTaskListCell = props => {
+  const { item, column, defaultCell } = props;
+  if (column.path === 'details.status') {
+    return <StatusIcon value={getObjectProperty(item.data, column.path)} />;
+  }
+  return defaultCell(props);
+};
+```
+
+The cell is given the item, the column, the current user, the current language, a translation
+function, whether the screen is a phone or a tablet, and `defaultCell`, which is the cockpit's own
+rendering. Handle the columns you care about and pass everything else to `defaultCell`.
+
+`item` is a `ListItem`: the row's data plus its state, which is `INITIAL`, `NEW`, `UPDATED`, `ENDED`
+or `REMOVED_FROM_LIST`, and whether the user has read it. `@vanillabp/bc-shared` brings the pieces
+for a cell of your own, among them `TextListCell`, `WarningListCell`, `getObjectProperty` and the
+two functions picking the colours of a row's state.
+
+A module which exposes no cell gets the default one, and a line in the browser's console says so.
+
+## Parts of your own
+
+The four are what the cockpit asks for by name. A federated module may expose more, and a cockpit
+which knows about them can place them in its own screens, a button in the header or an entry in the
+menu. The part is asked for by the name it is exposed under, and it is handed the workflow module it
+came from and a function to show a message.
+
+This is how a workflow module contributes something which belongs to no single case, a form starting
+a new one for instance. The delivered cockpit has no place to put such a part today, so this is for a
+cockpit of your own, which [Building a custom Business Cockpit](Building-a-custom-Business-Cockpit)
+describes.

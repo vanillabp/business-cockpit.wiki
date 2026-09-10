@@ -1,0 +1,132 @@
+An application which reported to the Business Cockpit with the version 1 adapters keeps almost
+everything. The business code is untouched, and so is the configuration. What changes is the
+dependency, and the reason it changes is that the whole application moves from VanillaBP 1 to
+VanillaBP 2.
+
+So this is a step inside a bigger move rather than a migration of its own. What VanillaBP 2 asks of
+your application is in
+[its own upgrade guide](https://github.com/vanillabp/adapter-platform-integration/wiki); this page
+is only about the cockpit's half.
+
+1. [What stays](#what-stays)<br>
+   The code and the keys you do not have to touch.
+1. [The dependency](#the-dependency)<br>
+   Which artifact replaces the version 1 one, and where it lives now.
+1. [The keys which are gone](#the-keys-which-are-gone)<br>
+   Nine of them, one reason each.
+1. [What behaves differently](#what-behaves-differently)<br>
+   The four changes you will notice in the cockpit.
+1. [What you cannot do yet](#what-you-cannot-do-yet)<br>
+   One thing version 1 could and version 2 cannot.
+1. [Where the version 1 documentation lives](#where-the-version-1-documentation-lives)<br>
+   For an application which stays on the old line for a while.
+
+## What stays
+
+Your Java code. `@UserTaskDetailsProvider`, `@WorkflowDetailsProvider`, `@DetailsEvent`, the
+prefilled details objects and `BusinessCockpitService` are what they were. A method which compiled
+against version 1 compiles against version 2.
+
+Your configuration. The keys are the ones version 1 read, in the places version 1 read them:
+`vanillabp.cockpit` for the whole application, `vanillabp.workflow-modules.<id>.cockpit` for a
+workflow module, and the workflow and user task levels below it. A list stays a list and the group
+hierarchy stays a map of lists. An application upgrades by changing a dependency, and what the
+cockpit adapter has become inside is nothing it has to know about.
+
+Your cockpit server. The REST and Kafka interfaces a workflow module reports on keep their OpenAPI
+contracts, so a cockpit and a workflow module of different versions still understand each other.
+
+## The dependency
+
+Version 1 was an artifact of the cockpit repository, one per BPMS, together with the
+`adapters-commons` it depended on. Those artifacts are maintained for the 0.8.x line and end with
+0.9.0.
+
+Version 2 has a repository per BPMS, and one artifact per platform in each of them:
+
+| BPMS | Where it lives |
+|---|---|
+| Camunda 7 | [businesscockpit-camunda7-adapter](https://github.com/vanillabp/businesscockpit-camunda7-adapter) |
+| Camunda 8 | [businesscockpit-camunda8-adapter](https://github.com/vanillabp/businesscockpit-camunda8-adapter) |
+| Process-Engine-API | [businesscockpit-process-engine-api-adapter](https://github.com/vanillabp/businesscockpit-process-engine-api-adapter) |
+
+[Connecting a workflow module](Connecting-a-workflow-module) names the artifacts. Each of those
+wikis has a `Migrating from Version 1` page of its own for what changes about that engine, and the
+Camunda 8 one is worth reading before you deploy, because the first deployment produces a new
+process version.
+
+Two things follow from the move which have nothing to do with the cockpit as such. Version 1 ran on
+Spring Boot only, because it depended on VanillaBP 1's `spring-boot-support`. Version 2 runs on
+Spring Boot and on Quarkus. And version 2 needs an outbox store in your application, because a
+report is written before it is sent.
+
+## The keys which are gone
+
+Every key not named here is the key it was. These do nothing any more, and on Quarkus a leftover one
+ends the build with a message saying what became of it:
+
+| Version 1 key | Why it is gone |
+|---|---|
+| `rest.log` | The client logs through SLF4J, so set the logger `io.vanillabp.cockpit.bpms.api.v1_1.BpmsApi` to `DEBUG` |
+| `rest.additional-get-parameters.<name>` | It appended query parameters to GET requests, and every report is a POST |
+| `rest.retry.*` | A failed report waits in the outbox and is repeated from there, which `vanillabp.outbox.*` configures |
+| `kafka.group-id-suffix` | It made a consumer group unique, and the adapter only produces |
+| `jwt.hmacSHA256-base64`, `jwt.cookie.*` | Version 1 bound them and read them nowhere, and the cockpit server configures its own tokens |
+| `group-hierarchy-bean-name` | The hierarchy is configuration, and which groups may see a module is answered by the `WorkflowModuleDetailsProvider` bean |
+| `workerId` | It named the instance a report came from, and the adapter takes the host name for that |
+| `spring.application.name` | Only the Camunda 8 exporter path read it, and that path is gone |
+| `spring.kafka.consumer.*`, `camunda.zeebe.kafka-exporter.topic-name` | Version 1 also consumed a topic a Camunda 8 exporter wrote, and version 2 learns the same from the listeners it puts into the models |
+
+Three keys are not version 1's. `kafka.bootstrap-servers` and `kafka.properties.*` are what version
+1 took from `spring.kafka.bootstrap-servers` and `spring.kafka.producer.*`: the adapter builds its
+own producer now, and does so on both platforms. `process-engine-api.remembered-user-tasks` comes
+with the Process-Engine-API integration and does nothing on another engine.
+
+On Spring Boot a key which is gone is simply ignored, so check by hand rather than waiting for a
+message.
+
+## What behaves differently
+
+Every user task appears now. Version 1 reported a user task only when a `@UserTaskDetailsProvider`
+matched it and dropped the event otherwise, without saying so. Now every user task of a deployed
+process is reported, and a provider decides how much the cockpit shows about it rather than whether
+it shows it. Expect tasks in the cockpit which were not there before, and give them a provider or a
+template where the BPMN name is not the title you want.
+
+Nothing is lost when the cockpit server is down. Version 1 sent its reports after the transaction
+committed and forgot them when the send failed. A report is now an outbox entry written in the same
+transaction as the work which caused it, and repeated until the server takes it. What you see of
+that is a report arriving a moment later than it used to, and a burst of changes to one task
+arriving as one report carrying the current state.
+
+A task is read when the report is sent rather than when the event happened. The assignee, the
+candidates, the dates and the variables a `@TaskParam` parameter is bound from are read at that
+point, which is what makes the collapsing above possible.
+
+Everything is validated while the application starts. Version 1 found a broken setting when the
+first event arrived. Now the log of the first boot is what you work from, and every gap of the
+application is named in one boot.
+
+The `version` attribute of `@UserTaskDetailsProvider` is refused. Version 1 documented it and never
+read it, so applications wrote it believing it worked. An application which names it does not start,
+and the message says to match by `id` or `taskDefinition` instead.
+
+## What you cannot do yet
+
+Version 1 let an application replace the way reports travel. The publishing beans were declared with
+`@ConditionalOnMissingBean`, so an application which declared a `UserTaskPublishing` bean of its own
+got its own way instead of REST or Kafka.
+
+Version 2 has no such seam, on either platform. The transport is built inside the adapter and is not
+a bean anything can replace, so an application which used that in version 1 has no way to bring its
+own path today. This is a step backwards rather than a decision, and it is meant to be fixed before
+1.0. Until then, an application which needs its own way has to stay on the version 1 adapters.
+
+## Where the version 1 documentation lives
+
+It stays where it is. The version 1 adapters are documented in the README files below `adapters/` of
+the [cockpit repository](https://github.com/vanillabp/business-cockpit), and they are maintained
+along the 0.8.x line. Moving them into this wiki would describe an integration which no longer
+ships.
+
+[Releases](Releases) says which line is which.

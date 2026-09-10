@@ -1,0 +1,251 @@
+Two applications are configured here, and they share no key. The cockpit server reads
+`business-cockpit.*` and a few of Spring's own. A workflow module reads `vanillabp.cockpit.*` and
+what stands below its own module id. This page holds both.
+
+If you are setting a deployment up, start the application and follow what it prints. Both sides
+report every gap in one start, each line naming the key which fills it, so the list below is the
+reference rather than the first thing to read.
+
+1. [What the cockpit server needs](#what-the-cockpit-server-needs)<br>
+   The database, the name, and the account workflow modules report with.
+1. [Titles, live updates and e-mails](#titles-live-updates-and-e-mails)<br>
+   What the user interface shows, how often it refreshes, and how a notification is sent.
+1. [Where a workflow module writes its keys](#where-a-workflow-module-writes-its-keys)<br>
+   The four levels, and which of them wins.
+1. [Where the reports go](#where-the-reports-go)<br>
+   The cockpit server's address or the Kafka brokers, and the rest of that connection.
+1. [What a workflow module tells the cockpit](#what-a-workflow-module-tells-the-cockpit)<br>
+   Where the module answers, how its forms are served, and in which languages it reports.
+1. [What one workflow or one user task says for itself](#what-one-workflow-or-one-user-task-says-for-itself)<br>
+   The keys a single workflow, or a single task of it, may differ from its module in.
+
+## What the cockpit server needs
+
+Two values end the start when they are missing, and one more switches off the only way anything
+gets into the cockpit.
+
+| Key | What it is |
+|---|---|
+| `spring.mongodb.uri` | The database. It has to be a replica set, because the live updates read its change stream. Writing the connection out in parts through `spring.mongodb.host` counts as well |
+| `business-cockpit.title-short` | The short name of this cockpit, shown in the user interface and used as the realm of the login prompt |
+| `bpms-api.username`, `bpms-api.password` | The account a workflow module reports with. Without it the BPMS API is switched off and both lists stay empty |
+| `bpms-api.realm-name` | The realm that account is asked for in, `BPMS-API` in the delivered application |
+| `business-cockpit.jwt.hmacSHA256-base64` | The key the session token is signed with. Without it a key is generated per start, which logs everybody out on a restart |
+
+Note the spelling of the MongoDB key. Spring Boot 4 moved these settings out of `spring.data.mongodb`, so the key version 1 used is no longer read at all.
+
+Four more shape the database connection, and none of them has to be written:
+
+| Key | Default | What it is |
+|---|---|---|
+| `mongodb.use-timeout` | `PT5S` | How long a write may wait for the replica set to acknowledge it |
+| `mongodb.change-stream-max-await-time` | `PT1S` | How long the server may hold an idle change stream poll |
+| `mongodb.use-tls` | `false` | TLS on the Mongo connection |
+| `mongodb.mode` | `MONGODB_4_8` | `AZURE_COSMOS_MONGO_4_2` for Cosmos DB, which delivers fewer change events than MongoDB does |
+
+A deployment also wants `spring.threads.virtual.enabled: true`. Nothing reports it as missing,
+because the application runs either way, and without it every open live-update stream and every
+proxied request holds a platform thread.
+
+Reports may arrive over Kafka instead of over REST. That needs all three topics and an id telling
+the instances of the cockpit apart:
+
+| Key | What it is |
+|---|---|
+| `bpms-api.kafka.topics.user-task` | The topic user task reports are consumed from |
+| `bpms-api.kafka.topics.workflow` | The topic workflow reports are consumed from |
+| `bpms-api.kafka.topics.workflow-module` | The topic registrations are consumed from |
+| `bpms-api.kafka.group-id-suffix` | What makes this application's consumer group its own |
+| `workerId` | Which instance this is, so every event is consumed once. Written as a start parameter, `-DworkerId=local` |
+| `spring.kafka.bootstrap-servers` | The brokers, read by Spring itself |
+
+All three topics or none. Naming one or two switches the ingestion off and says so at startup.
+`workerId` is only asked for once the topics are there, so a deployment reporting over REST never
+needs it.
+
+## Titles, live updates and e-mails
+
+What the user interface shows about the application itself:
+
+| Key | Default | What it is |
+|---|---|---|
+| `business-cockpit.title-long` | none | The full title, on the login screen and in the browser tab |
+| `business-cockpit.application-version` | none | The version shown in the user interface |
+| `business-cockpit.build-timestamp` | none | The build time shown next to it |
+| `business-cockpit.application-uri` | none | Where this cockpit is reachable. A notification builds its link back from it |
+| `business-cockpit.default-locale` | `de` | The language a user without one of their own gets |
+| `business-cockpit.additional-properties.<name>` | none | Anything else your own user interface wants to read at startup |
+
+The session cookie:
+
+| Key | Default | What it is |
+|---|---|---|
+| `business-cockpit.jwt.cookie.name` | `bc` | The cookie the token travels in |
+| `business-cockpit.jwt.cookie.expires-duration` | `PT12H` | How long a login lasts |
+| `business-cockpit.jwt.cookie.secure` | `false` | Whether the cookie is sent over HTTPS only |
+| `business-cockpit.jwt.cookie.same-site` | none | The `SameSite` attribute |
+| `business-cockpit.jwt.cookie.domain`, `.path` | `/` for the path | Where the cookie is sent |
+
+The live updates of the two lists:
+
+| Key | Default | What it is |
+|---|---|---|
+| `business-cockpit.gui-sse.update-interval` | `500` | Milliseconds between two flushes to one browser |
+| `business-cockpit.gui-sse.max-items-per-update` | `100` | How many items one flush may carry |
+
+A third key of that group, `business-cockpit.gui-sse.collecting-interval`, is bound but does not
+reach the collector it is named after. The collector runs every 250 milliseconds whatever you write
+there.
+
+Notifications are off until an e-mail sender is configured:
+
+| Key | Default | What it is |
+|---|---|---|
+| `business-cockpit.notification.smtp.enabled` | `false` | `true` switches the e-mail medium on |
+| `business-cockpit.notification.smtp.from` | none | The sender address |
+| `spring.mail.host`, `spring.mail.port` | none | The mail server, read by Spring itself |
+| `business-cockpit.notification.interval` | `PT1M` | How often pending notifications are collected and sent |
+| `business-cockpit.notification.max-delivery-attempts` | `120` | Attempts before a notification is given up on, which is two hours at the default interval |
+| `business-cockpit.notification.cleanup-interval` | `PT1H` | How often sent notifications are cleared out |
+| `business-cockpit.notification.cleanup-sent-older-than` | `PT48H` | How long a sent one is kept |
+| `business-cockpit.notification.templates.email` | `templates/notification/email/` | Where the e-mail templates are read from |
+
+Two files are looked for below that path, `email-header` for the subject and `email-body` for the
+text, each as `.ftlh` before `.ftl`. An `.ftlh` produces an HTML mail, an `.ftl` a plain one, and a
+suffix per language works as well, `email-body_de.ftl` next to `email-body.ftl`.
+
+The path is a classpath location and nothing else. Changing the wording of a notification therefore
+means putting your own files on the classpath of your application and building it again. An
+operator cannot edit the text of an e-mail in a deployment. On the workflow module side the same
+kind of key already takes a directory of the file system, so the two sides read the same
+configuration differently today.
+
+Notifications are also off per user until that user switches them on, and a user who never logged in
+is never notified, because the address comes from the record written at login.
+
+## Where a workflow module writes its keys
+
+Everything from here on is configured in the application running the workflows, not in the cockpit.
+The keys are the ones version 1 read, in the places version 1 read them:
+
+```
+vanillabp.cockpit.<key>
+vanillabp.workflow-modules.<moduleId>.cockpit.<key>
+vanillabp.workflow-modules.<moduleId>.workflows.<workflow>.cockpit.<key>
+vanillabp.workflow-modules.<moduleId>.workflows.<workflow>.user-tasks.<task>.cockpit.<key>
+```
+
+The most specific value wins per key. What a user task says beats what its workflow says, and what a
+workflow says beats what its workflow module says. What holds for the whole application, which is
+the transport, the template directory and the two switches, is written once at the top and exists
+nowhere else. There is no global default for what is per module: the modules answer at different
+addresses, so a value written once for all of them would promise something the cockpit cannot keep.
+
+A workflow module's own defaults file carries these keys as well, `<moduleId>.yaml` on the classpath
+root or below a directory of the module's name, below everything the application itself writes. That
+is how a module ships a template path only it knows about.
+
+VanillaBP reads nothing below `vanillabp.cockpit` by itself, so the cockpit adapter binds that part
+of the tree. On Quarkus that binding is also what lets the application start: a key below
+`vanillabp` which nothing declares ends the build there, so a misspelled key is named, together with
+the key it was nearest to or with what became of it. Spring Boot ignores such a key.
+
+## Where the reports go
+
+Exactly one transport is configured. Neither of them, or both, ends the boot with a message naming
+the keys of both. These stand below `vanillabp.cockpit`.
+
+| Key | What it is |
+|---|---|
+| `user-tasks-enabled` | `false` stops user tasks from being reported at all |
+| `workflow-list-enabled` | `false` stops workflows from being reported at all |
+| `template-loader-path` | The directory the title templates are loaded from, described on [Templates](Templates) |
+| `rest.base-url` | The address of the cockpit server's BPMS API, and with it the choice of REST |
+| `rest.authentication.basic` | `true` sends a basic authentication with every report |
+| `rest.authentication.username`, `rest.authentication.password` | The account it is sent with, which is the one the cockpit configured as `bpms-api.username` |
+| `rest.authentication.oauth.base-url` | Where tokens are issued, and with it the choice of the client credentials flow |
+| `rest.authentication.oauth.client-id`, `rest.authentication.oauth.client-secret` | The client the token is asked for |
+| `rest.authentication.oauth.basic` | `true` sends the client in an `Authorization` header rather than in the token request |
+| `rest.connect-timeout`, `rest.read-timeout` | How long connecting and answering may take, as a number of milliseconds or written with a unit (`1500ms`, `PT20S`); 1.5 and 10 seconds by default |
+| `rest.proxy.host`, `rest.proxy.port` | The HTTP proxy the cockpit server is reached through |
+| `rest.proxy.username`, `rest.proxy.password` | The account that proxy expects, where it expects one |
+| `rest.verify-ssl` | `false` switches the certificate check off altogether |
+| `rest.ssl-truststore-filename`, `rest.ssl-truststore-password` | The PKCS12 file the server's certificate is checked against |
+| `kafka.bootstrap-servers` | The brokers, and with them the choice of Kafka |
+| `kafka.topics.user-task` | The topic user task reports go to |
+| `kafka.topics.workflow` | The topic workflow reports go to |
+| `kafka.topics.workflow-module` | The topic a module registers itself on |
+| `kafka.properties.<name>` | Any further producer setting, handed to the Kafka client unchanged |
+| `process-engine-api.remembered-user-tasks` | How many user tasks the Process-Engine-API half holds between a delivery and its dispatch |
+
+The client credentials flow describes its own connection: `connect-timeout`, `read-timeout`,
+`verify-ssl`, `ssl-truststore-filename`, `ssl-truststore-password` and `proxy.*` below
+`rest.authentication.oauth` say how the authorization server is reached and inherit nothing from
+`rest.*`. An authorization server behind another proxy stays reachable because of it.
+
+There is no key switching a request log on. The REST client logs through SLF4J, so set the logger
+`io.vanillabp.cockpit.bpms.api.v1_1.BpmsApi` to `DEBUG` to see what is sent.
+
+## What a workflow module tells the cockpit
+
+These stand below `vanillabp.workflow-modules.<moduleId>.cockpit`, because that is what they are
+about.
+
+| Key | What it is |
+|---|---|
+| `workflow-module-uri` | Where the module answers the cockpit, and where the proxy forwards to |
+| `ui-uri-type` | `WEBPACK_MF_REACT` or `EXTERNAL` |
+| `ui-uri-path` | Where the module's user interface is served from, `/remoteEntry.js` for a federated module |
+| `i18n-languages` | The languages titles are reported in, written as a list |
+| `bpmn-description-language` | The language the names in the BPMN files are written in; mandatory without templates |
+| `group-hierarchy.<group>` | Which groups a group stands for, written as a list |
+| `template-path` | The segment this module contributes to the template lookup path |
+
+A gap is reported at startup, and every gap of the application is reported in one boot. A workflow
+module which writes none of these keys reports nothing to the cockpit, and the log says so while the
+application starts.
+
+Today only `WEBPACK_MF_REACT` is served by the delivered user interface.
+[User task forms and status sites](User-task-forms-and-status-sites) says what that means for a
+module written in another framework.
+
+## What one workflow or one user task says for itself
+
+Three of the module's keys mean something for a single workflow as well, and one of them for a
+single user task. Both levels have a `cockpit` section of their own.
+
+```yaml
+vanillabp:
+  workflow-modules:
+    taxi-ride:
+      cockpit:
+        i18n-languages:
+          - en
+          - de
+        bpmn-description-language: en
+        template-path: rides
+      workflows:
+        TaxiRide:
+          cockpit:
+            i18n-languages:
+              - fr
+            bpmn-description-language: fr
+            template-path: taxi
+          user-tasks:
+            approve:
+              cockpit:
+                template-path: approval
+```
+
+| Key | What it is |
+|---|---|
+| `workflows.<workflow>.cockpit.i18n-languages` | The languages this workflow's titles are reported in |
+| `workflows.<workflow>.cockpit.bpmn-description-language` | The language this workflow's BPMN names are written in |
+| `workflows.<workflow>.cockpit.template-path` | The segment this workflow contributes to the template lookup path |
+| `workflows.<workflow>.user-tasks.<task>.cockpit.template-path` | The segment this user task contributes |
+
+The module still has to name `i18n-languages` and `bpmn-description-language`. A workflow which says
+nothing is a workflow reported the way its module is.
+
+What your engine adds to this, and what it reads out of `vanillabp.adapters.<id>.*`, is on the
+`Configuration` page of that BPMS' own wiki.
