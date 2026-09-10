@@ -29,10 +29,10 @@ Java 21.
 
 And, for the demo profile `local`, something serving the user directory. That profile has no users
 of its own: it loads them at startup from `http://localhost:8079/dev-shell/user/all`, and a start
-which cannot reach that address fails. The simulator serves it, which is the second jar in the next
-section, and so does the
-[dev shell simulator](Developing-UI-components-locally#the-dev-shell-simulator). A real deployment
-answers this from its identity provider instead, which [Security](Security) describes.
+which cannot reach that address fails. Two of the repository's own tools answer there, the simulator
+and the [dev shell simulator](Developing-UI-components-locally#the-dev-shell-simulator), and the
+simulator is the one started below. A real deployment answers this from its identity provider
+instead, which [Security](Security) describes.
 
 ## MongoDB
 

@@ -173,6 +173,7 @@ Today the answer is to treat the React application as an example and to write yo
 same APIs; [Customizing the user interface](Customizing-the-user-interface) says how far that gets
 you and where it hurts.
 
-The reports arrive over REST or over Kafka, both described by an OpenAPI specification the clients
-and servers are generated from. That is why a workflow module needs no cockpit library of its
-vendor's making to report: the interface is written down.
+The reports arrive over REST or over Kafka. The REST side is described by an OpenAPI specification,
+which the clients and the servers are generated from; the Kafka side carries the same content as
+protobuf messages. Either way the interface is written down, which is why reporting to the cockpit
+does not depend on the library the cockpit happens to ship.

@@ -108,9 +108,9 @@ anything else the producer needs goes into `vanillabp.cockpit.kafka.properties.*
 the Kafka client unchanged. Kafka takes the cockpit out of the sending path: the broker accepts the
 report and the cockpit reads it when it is up again.
 
-Which one to take is mostly an operations question. REST is one less thing to run and it tells you
-straight away whether the cockpit understood the report. Kafka is what you already have if the rest
-of your landscape talks over it.
+Which one to take is mostly an operations question. REST is one less thing to run, and it tells you
+straight away whether the cockpit understood the report. Kafka is the obvious choice where your
+other services already talk over it.
 
 Version 1 let an application put its own way in place of these two, by declaring a bean of its own.
 Version 2 has no such seam yet, on either platform;

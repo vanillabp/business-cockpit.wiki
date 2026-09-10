@@ -22,7 +22,7 @@ itself. The user interface is a separate question, on
 The Business Cockpit is two Maven modules.
 
 `io.vanillabp.businesscockpit:business-cockpit` is the library. It holds the services, the
-persistence, the GUI API, the security extension points, the part which takes in what workflow
+persistence, the GUI API, the places security is hooked into, the part which takes in what workflow
 modules report, the notifications, the proxy and the React application. It has no main class and
 builds no runnable jar. This is the one you depend on.
 

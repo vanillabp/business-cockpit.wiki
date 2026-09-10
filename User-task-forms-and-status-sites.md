@@ -98,9 +98,10 @@ for its own chunks from there, and the cockpit serves it under that path rather 
 The example writes it into the configuration; deriving it from `document.currentScript.src` at
 runtime works too and is one thing less to keep in step.
 
-The shared packages have to be shared as singletons. The cockpit shares `react`, `react-dom`,
-`react-router-dom`, `grommet`, `i18next` and `react-i18next`, and anything you share has to be among
-them.
+Share as a singleton what the host already shares. The cockpit's own user interface shares `react`,
+`react-dom`, `react-router-dom`, `grommet`, `i18next` and `react-i18next`. A package you declare
+which the host does not offer is simply bundled into your module, and a second copy of React is the
+one case where that breaks rather than merely costing bytes.
 
 Your configuration then says where the file is:
 

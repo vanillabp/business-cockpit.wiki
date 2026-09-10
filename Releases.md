@@ -1,5 +1,5 @@
 The Business Cockpit has two kinds of user, and a release note has to answer both. An application
-which derives from the cockpit cares about Spring Boot, Java and the shape of the extension points.
+which derives from the cockpit cares about Spring Boot, Java and the shape of what it overrides.
 A workflow module which reports to a cockpit cares about which VanillaBP it runs on.
 
 The short version: the cockpit goes 1.0 together with VanillaBP 2.0, and everything below 1.0 is a
@@ -56,10 +56,10 @@ This is the big one for a derived cockpit application, and nothing at all for a 
 
 The backend was reactive and is now blocking. What survives is everything which is not a signature:
 the MongoDB data is untouched, no collection is renamed, the REST contracts keep their
-specifications, and the extension points keep their bean names, so whatever your application
-overrides today it still overrides afterwards.
+specifications, and the beans an application replaces keep their names, so whatever your
+application overrides today it still overrides afterwards.
 
-What changes is the type of nearly everything crossing those extension points. No `Mono`, no `Flux`,
+What changes is the type of nearly everything crossing those beans. No `Mono`, no `Flux`,
 no `ServerWebExchange`, no `ReactiveMongoTemplate`, no `SecurityWebFilterChain`. One set of public
 constants is renamed as well, the request matchers of `WebSecurityConfiguration`, and that one
 breaks a derived security chain at compile time.
