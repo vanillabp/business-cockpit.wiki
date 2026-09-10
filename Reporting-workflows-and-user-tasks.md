@@ -1,0 +1,232 @@
+Your workflow module is connected, so the cockpit already shows your user tasks and your business
+cases. What it shows about them is what this page is for: the title, the columns, who may work on a
+task, and when somebody is notified about it.
+
+You write that in your `@WorkflowService` class, next to the `@WorkflowTask` methods which do the
+work. Two annotations and one service are all there is.
+
+1. [Describing one user task](#describing-one-user-task)<br>
+   The method the cockpit calls, which task it belongs to, and what it may ask for.
+1. [Describing a business case](#describing-a-business-case)<br>
+   The same for a workflow, and who may see it.
+1. [Business data in a list column](#business-data-in-a-list-column)<br>
+   The `details` map, what belongs in it, and what a column does with it.
+1. [Organizing user tasks](#organizing-user-tasks)<br>
+   Assignee, candidates, dates and notifications.
+1. [Reporting a change from your own code](#reporting-a-change-from-your-own-code)<br>
+   `BusinessCockpitService`, for everything the engine never hears about.
+1. [Reading back what was reported](#reading-back-what-was-reported)<br>
+   Getting the title the cockpit shows, so your own e-mail says the same.
+1. [Who may see a workflow module](#who-may-see-a-workflow-module)<br>
+   The one bean which answers that.
+
+## Describing one user task
+
+A user task is reported whether or not you write anything about it. The adapter reports every user
+task of every deployed process, with the name from the BPMN file as its title. A method of yours
+decides how much more the cockpit shows, never whether it shows the task at all.
+
+```java
+@Service
+@WorkflowService(workflowAggregateClass = Ride.class)
+public class TaxiRide {
+
+    @UserTaskDetailsProvider
+    public UserTaskDetails retrievePayment(
+            final Ride ride,
+            final PrefilledUserTaskDetails details) {
+        details.setDueDate(ride.getEndedAt().plus(2, ChronoUnit.HOURS));
+        return details;
+    }
+
+}
+```
+
+The method is called every time the task changes, so what it returns is always the current state.
+It is called while the report is dispatched, after the engine's transaction committed, so the
+aggregate it is handed is the one your `@WorkflowTask` method left behind.
+
+Which task the method belongs to follows VanillaBP's own convention: the method's name is the key,
+and it is matched against the task definition and against the BPMN element id. Where the name does
+not fit, say so:
+
+```java
+@UserTaskDetailsProvider(taskDefinition = "RETRIEVE_PAYMENT")
+public UserTaskDetails retrievePayment(...)
+```
+
+`id` names the BPMN element id instead, and a method naming the element id wins over one naming the
+task definition. The annotation may be repeated, which is how one method serves several tasks:
+
+```java
+@UserTaskDetailsProvider(taskDefinition = "RISK_ASSESSMENT")
+@UserTaskDetailsProvider(taskDefinition = "OUT_OF_STOCK_MANAGEMENT")
+public UserTaskDetails orderDetails(...)
+```
+
+The `version` attribute is reserved and has to stay unset. Version 1 documented it and never read
+it, so applications wrote it believing it worked. An application which names it does not start, and
+the message says to match by `id` or `taskDefinition` instead.
+
+### What the method may ask for
+
+The parameters are whatever you declare, in any order. These are recognized:
+
+| Parameter | What you get |
+|---|---|
+| `PrefilledUserTaskDetails` | The details the adapter already filled in, to change and return |
+| your workflow aggregate | The aggregate of the case this task belongs to |
+| `@TaskParam("name") ...` | One variable the task can see |
+| `@DetailsEvent DetailsEvent.Event` | Which lifecycle event caused this call: `CREATED`, `UPDATED`, `COMPLETED` or `CANCELED` |
+| `@MultiInstanceElement ...` | The multi-instance context, where the task is part of one |
+
+The prefilled object also carries what you cannot set: the task's id, the BPMN process id and
+version, the BPMN element id, and the id and timestamp of the event. Return it, or return anything
+else implementing `UserTaskDetails`; every value which is not `null` replaces what the adapter
+filled in.
+
+Returning nothing of your own is fine. Where no method matches a task, the prefilled details are
+sent unchanged.
+
+## Describing a business case
+
+The same idea, once per workflow rather than once per task. `@WorkflowDetailsProvider` has no
+attributes: a `@WorkflowService` class serves one business case, so one method serves every process
+of it.
+
+```java
+@WorkflowDetailsProvider
+public WorkflowDetails rideDetails(
+        final Ride ride,
+        final PrefilledWorkflowDetails details) {
+    details.setDetails(Map.of("from", ride.getFrom()));
+    details.setAccessibleToGroups(List.of("DISPATCH"));
+    return details;
+}
+```
+
+It may ask for the workflow aggregate and for `PrefilledWorkflowDetails`, and for nothing else. A
+workflow has no task to bind variables from and no lifecycle event of the kind a task has.
+
+Two setters on the prefilled object decide who may open the case: `setAccessibleToUsers` and
+`setAccessibleToGroups`. A case which names neither is open to everybody who may use the cockpit.
+[Security](Security) says what that means for the list and for the status site.
+
+## Business data in a list column
+
+Both details objects carry a `details` map, and that map is what a list column reads. The key is the
+column's name, the value is what the column shows.
+
+```java
+final var customer = new RideCustomerDetails();
+customer.setName(ride.getCustomerName());
+details.setDetails(Map.of(
+        "customer", customer,
+        "amount", ride.getPrice()));
+```
+
+A value may be a simple one or an object. Objects are serialized to JSON on the way, so put a small
+class of your own in there rather than a business object: what goes into the cockpit is a copy which
+is searched and sorted, and dragging a whole aggregate along makes every report bigger and every
+change to the aggregate a change to the cockpit's data.
+
+For a business case you can also say what may be done with a key. `setDetailsCharacteristics` takes
+a map of `DetailCharacteristics`, which says per key whether it is sortable and whether it is
+filterable. Without it the value is shown and nothing more.
+
+`detailsFulltextSearch` is the other half of finding things. It is one string per task or case, and
+the cockpit's search box looks into it. Whatever a user would type to find this case belongs in
+there.
+
+Which columns a list actually has, and how a value is rendered, is decided in the user interface of
+your workflow module. [User task forms and status sites](User-task-forms-and-status-sites) is about
+that side.
+
+## Organizing user tasks
+
+The details of a user task also say who is meant to work on it and who hears about it.
+
+`assignee` is the one person the task belongs to. `candidateUsers` and `candidateGroups` are who may
+take it. `excludedCandidateUsers` is who may not, whatever the candidates say, and it is what four
+eyes are made of: the person who did the previous step is barred from the next one.
+
+`dueDate` and `followUpDate` are the two dates the lists sort and filter by. Where they come from is
+a business question, and the aggregate usually holds the answer.
+
+`initiator` is who caused the task. The cockpit does not notify somebody about their own work, so
+setting it is what keeps a user from getting an e-mail about the task they just created. Only your
+workflow module knows who pressed the button, so only you can set it.
+
+`notificationDelivery` decides whether the cockpit notifies at all. `USER_CONFIG` leaves it to each
+user's own notification settings and is the default. `FORCE` notifies whatever those settings say,
+and the notification is marked as forced. `SUPPRESS` means the cockpit sends nothing, which is what
+you want when your own application already sends a message about this task.
+
+How these fit together in a running application is easier to read as code than as a list. The
+blueprint
+[blueprint-workflowmodule-springboot-standalone-businesscockpit](https://github.com/vanillabp/blueprint-workflowmodule-springboot-standalone-businesscockpit)
+is a workflow module wired to a cockpit end to end.
+
+## Reporting a change from your own code
+
+Not everything the cockpit shows changes because the engine did something. A price is corrected in a
+form, a document arrives from somewhere else, and the column in the list is stale although no task
+and no workflow moved.
+
+`BusinessCockpitService` is how you say so. Inject it for your aggregate class and call
+`aggregateChanged` after you changed the aggregate:
+
+```java
+@Autowired
+private BusinessCockpitService<Ride> businessCockpitService;
+
+public void cashWasGiven(final String rideId, final float outstanding) {
+    final var ride = rideRepository.findById(rideId).orElseThrow();
+    ride.setOutstandingPayment(outstanding);
+    businessCockpitService.aggregateChanged(ride);
+}
+```
+
+`aggregateChanged(ride)` reports the case and every user task of it. Naming task ids reports only
+those:
+
+```java
+businessCockpitService.aggregateChanged(ride, userTaskId);
+```
+
+Either way your provider methods are called again, so the cockpit ends up with what they say now.
+The report takes the same road as every other one: an outbox entry in your transaction, sent after
+it commits.
+
+## Reading back what was reported
+
+Sometimes your own application needs the text the cockpit shows. An overdue reminder by e-mail
+should carry the same task title the user sees in the list, and that title may have come from a
+template rather than from your code.
+
+```java
+final var userTask = businessCockpitService.getUserTask(ride, userTaskId);
+userTask.ifPresent(task -> sendReminder(
+        ride.getEmailAddress(), task.getTitle(), task.getDueDate()));
+```
+
+`getUserTask` answers straight away and reports nothing. It returns an empty `Optional` where the
+engine does not know that task any more.
+
+## Who may see a workflow module
+
+One bean answers whether a workflow module shows up for a user at all:
+
+```java
+public interface WorkflowModuleDetailsProvider {
+    String getWorkflowModuleId();
+    List<String> getAccessibleToGroups();
+}
+```
+
+The user interface asks the cockpit which workflow modules it may load parts from, and this is the
+rule applied to that list. A module a user may not see is not loaded, so nothing that module
+contributes to the cockpit's own screens appears for them.
+
+It says nothing about the two lists. Whether a user sees a task or a case is decided per task and
+per case, from what you reported about them, and that is described on [Security](Security).

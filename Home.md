@@ -74,8 +74,8 @@ cockpit is only the place it is shown in.
    The library next to the container, what an application of your own has to write, and the
    configuration it brings itself.
 1. [Customizing the user interface](Customizing-the-user-interface)<br>
-   The delivered React application as an example, the components as web components, and what changes
-   in another framework.
+   The delivered React application as an example, how far a copy of it gets you, and what a user
+   interface of your own has to answer.
 
 ### Connecting a workflow module
 

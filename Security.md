@@ -1,0 +1,198 @@
+The cockpit and the workflow modules are separate applications, and the user should notice none of
+that. One login, one address in the browser, and every part knows who is looking at it. This page
+says how that works and what each part decides.
+
+The delivered application asks for a user name and a password and takes its users from a directory
+it fetches at startup. That is a demo. A deployment replaces one bean and points it at an identity
+provider, which the last section describes.
+
+1. [Logging in and the token](#logging-in-and-the-token)<br>
+   What the cockpit issues, what is in it, and how long it lasts.
+1. [Groups and how they grow](#groups-and-how-they-grow)<br>
+   Where a user's groups come from, and what a workflow module adds to them.
+1. [Reaching a workflow module](#reaching-a-workflow-module)<br>
+   The proxy path, what travels with a request, and what the module has to do with it.
+1. [Who sees which workflow](#who-sees-which-workflow)<br>
+   The rule the delivered workflow list applies, and what a detail view answers.
+1. [Who sees which user task](#who-sees-which-user-task)<br>
+   The four lists, the exclusion rule, and one place where the check is missing.
+1. [Putting an identity provider in front of it](#putting-an-identity-provider-in-front-of-it)<br>
+   The bean to replace, and what has to stay.
+
+## Logging in and the token
+
+There is no login page of the cockpit's own. Any request to the user interface's API asks for HTTP
+basic authentication, and the answer carries a cookie the browser sends from then on. The cookie
+holds a JWT, signed with HMAC-SHA256 and the key `business-cockpit.jwt.hmacSHA256-base64`.
+
+The token says who the user is and which groups they are in. It does not carry fine-grained
+business permissions, and that is on purpose rather than an oversight. A cockpit and its workflow
+modules need many small permissions rather than three roles, and permissions in a token travel in
+every single request. Browsers and proxies cut a header off somewhere around two kilobytes, and they
+disagree about where. So the token carries the identity, and what the user may do is worked out per
+request.
+
+The cookie is `bc` by default, `HttpOnly` always, and it lives twelve hours unless
+`business-cockpit.jwt.cookie.expires-duration` says otherwise. It outlives the browser window on
+purpose: a link from an e-mail or a bookmark opens without a second login. Set
+`business-cockpit.jwt.cookie.secure` and `business-cockpit.jwt.cookie.same-site` for a deployment;
+neither has a default which would be right everywhere.
+
+Without a configured signing key the application generates one for that start and prints it. Every
+restart then logs everybody out, and two instances behind a load balancer never agree, so a
+deployment writes the key into its configuration once.
+
+`/logout` clears the cookie and sends the browser to the start page.
+
+## Groups and how they grow
+
+The groups in the token come from the user directory: whatever answers who a user is says which
+groups they are in. In the demo profile that is the simulator, in a deployment it is your identity
+provider.
+
+Those groups are then widened, on every request rather than once at login. A workflow module may
+report a group hierarchy while it registers, saying that one group stands for others:
+
+```yaml
+vanillabp:
+  workflow-modules:
+    taxi-ride:
+      cockpit:
+        group-hierarchy:
+          TEAM_LEAD:
+            - TEAM_MEMBER
+            - ASSISTANT
+```
+
+A team lead therefore sees what a team member sees, without anybody putting them in that group. The
+hierarchies of every registered workflow module are merged and followed through, so a chain of two
+steps resolves as well. Because this happens per request, a workflow module which registers again
+with a changed hierarchy changes what its users see right away, with no new login.
+
+## Reaching a workflow module
+
+Everything a workflow module serves reaches the browser through the cockpit. The cockpit opens a
+path for each registered module, `/wm/<workflow-module-id>/**`, and the addresses the user interface
+receives are already written that way. So the browser only ever talks to the cockpit's origin, and
+the module's own address never reaches it.
+
+The request is forwarded as it is. The cookie goes along, because a browser sends it to the cockpit
+and the proxy strips only the headers which belong to a single hop. That is what carries the user
+into the workflow module.
+
+So the workflow module is the one which checks. `/wm/**` is not authenticated by the cockpit's own
+filter chain; the module behind it reads the cookie, verifies the signature and builds its own
+security context from it. Today that means the module needs the same HMAC key the cockpit signs
+with, configured in the module and kept in step with the cockpit's. It is the weakest part of this
+design, and it is the reason a module cannot simply be pointed at a different cockpit.
+
+A module which checks nothing is reachable by every logged-in user of the cockpit, whatever the
+lists show them.
+
+## Who sees which workflow
+
+The library decides nothing here. It offers `AbstractWorkflowListGuiApiController`, which shapes the
+answer and leaves open which cases go into it, and the delivered application answers it in its own
+controller. A cockpit of your own writes that answer itself, which
+[Building a custom Business Cockpit](Building-a-custom-Business-Cockpit) describes.
+
+The rule the delivered application applies is this. A business case shows up for a user named in its
+`accessibleToUsers` and for a member of a group named in its `accessibleToGroups`. The groups
+counted are the ones from the section above, so the list follows the same widening as everything
+else. A case which names neither is open to everybody. Both values are what your
+`@WorkflowDetailsProvider` set, described on
+[Reporting workflows and user tasks](Reporting-workflows-and-user-tasks).
+
+Opening one case by its id follows the same rule. A case the user may not see is answered as
+unknown, which is the same answer an id that was never reported gets, so the answer itself tells
+nobody that the case exists.
+
+Asking for the user tasks of a case is answered the same way first: no access to the case, no tasks.
+Which of its tasks you then get is a second question, and the caller asks it with the query
+parameter `llatcup`, short for "limit list according to current user's permissions". Sent as `true`,
+which is the default, the site gets the tasks this user could work on. Sent as `false` it gets every
+user task of the case. Both are wanted, because a status site which says what a case is up to needs
+other tasks than one which says what the reader has to do.
+
+Up to version 0.4.0 the delivered application passed no filter at all and every logged-in user saw
+every case. If your application relies on that, override `getWorkflows`, `getWorkflowsUpdated`,
+`getWorkflow` and `kwic` in a controller of your own and pass `null` for both the users and the
+groups. It concerns the delivered application only: the filter has always lived in the concrete
+controller, and the library has always left the decision to it.
+
+## Who sees which user task
+
+A user task shows up for the user it is assigned to, for a user named in its `candidateUsers`, for a
+member of a group named in its `candidateGroups`, and when it names none of those at all. On top of
+that comes one rule which takes tasks away: a user named in `excludedCandidateUsers` does not see
+the task, whatever the candidates say. That is how four eyes are enforced, and only the workflow
+module can fill it, because only it knows who did the previous step.
+
+The delivered application offers that rule in three shapes, and the user interface uses all of them:
+
+| Endpoint | What it holds |
+|---|---|
+| `/gui/api/v1` | The main list: assigned to me, mine as a candidate, my groups' tasks, and the tasks nobody addressed |
+| `/gui/api/v1/current-user` | Only what is mine personally, without the groups and without unaddressed tasks |
+| `/gui/api/v1/user-roles` | The tasks my groups may take which are not already assigned to me |
+
+One thing is worth knowing before you rely on the lists as a boundary. Fetching a single user task
+by its id is not checked today: a logged-in user who knows the id gets the task, and so do claiming,
+assigning and setting a follow-up date. The lists decide what a user finds, not what a user can
+reach. The same is true of the live update stream, which every logged-in browser receives in full
+rather than filtered by what its user may see.
+
+## Putting an identity provider in front of it
+
+Basic authentication with a directory loaded at startup is what the delivered application does, and
+it is meant for a demo. Everything else is in place already: the cockpit's own security is
+[Spring Security](https://spring.io/projects/spring-security), so whatever it can talk to, the
+cockpit can talk to.
+
+Replace the bean named `guiHttpSecurity`. The name is what counts, because the library steps aside
+for a bean of that name.
+
+```java
+@Bean
+@Order(Ordered.LOWEST_PRECEDENCE)
+public SecurityFilterChain guiHttpSecurity(
+        final JwtSecurityContextRepository securityContextRepository,
+        final JwtMapper<? extends JwtAuthenticationToken> jwtMapper,
+        final HttpSecurity http) throws Exception {
+
+    // reads the JWT cookie on every following request; do not turn this into a bean, or
+    // Spring Boot registers it a second time outside the security filter chain
+    final var jwtSecurityFilter = new PassiveJwtSecurityFilter(
+            applicationProperties.getJwt(), jwtMapper);
+
+    http
+            .anonymous(AbstractHttpConfigurer::disable)
+            .authorizeHttpRequests(requests -> requests
+                    .requestMatchers(
+                            WebSecurityConfiguration.appInfoRequestMatcher,
+                            WebSecurityConfiguration.currentUserRequestMatcher,
+                            WebSecurityConfiguration.assetsRequestMatcher,
+                            WebSecurityConfiguration.staticRequestMatcher,
+                            WebSecurityConfiguration.workflowModulesProxyRequestMatcher)
+                    .permitAll()
+                    .anyRequest()
+                    .authenticated())
+            .oauth2Login(login -> login
+                    .securityContextRepository(securityContextRepository))
+            .logout(logout -> { /* whatever your environment needs */ })
+            .addFilterAfter(jwtSecurityFilter, BasicAuthenticationFilter.class);
+
+    return http.build();
+
+}
+```
+
+Three things have to stay. The five matchers stay permitted, because the application info, the
+current user, the static files and the proxy path are asked for before anybody is logged in.
+`PassiveJwtSecurityFilter` stays, because it is what reads the cookie on every later request. And
+`JwtSecurityContextRepository` stays as the place the token is written, so the login you replaced
+still ends in the same cookie.
+
+You also bring your own directory. The beans answering who a user is and which groups they are in
+are demo beans, active in the profile `local` only, and an application which drops that profile
+without replacing them has no users at all.
