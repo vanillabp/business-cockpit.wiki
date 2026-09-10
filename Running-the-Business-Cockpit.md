@@ -170,4 +170,5 @@ cheap to make and useless for anything but looking at lists.
 A real workflow module is the other way. The blueprint
 [blueprint-workflowmodule-springboot-standalone-businesscockpit](https://github.com/vanillabp/blueprint-workflowmodule-springboot-standalone-businesscockpit)
 is a small application which runs a workflow, reports it, and brings its own form for the user task.
-That is the one to take when you want to see a task you can actually work on.
+That is the one to take when you want to see a task you can actually work on. It is built on the
+version 1 adapters, so what it shows is right and how it is wired is not what this wiki describes.

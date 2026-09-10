@@ -165,7 +165,12 @@ you want when your own application already sends a message about this task.
 How these fit together in a running application is easier to read as code than as a list. The
 blueprint
 [blueprint-workflowmodule-springboot-standalone-businesscockpit](https://github.com/vanillabp/blueprint-workflowmodule-springboot-standalone-businesscockpit)
-is a workflow module wired to a cockpit end to end.
+is a workflow module wired to a cockpit end to end. It is built on the version 1 adapters, so take
+it as the shape of such an application rather than as code to copy;
+[Migrating from version 1](Migrating-from-version-1) says what differs.
+
+Which of them to reach for in which situation is not written down anywhere yet, and the patterns
+people have arrived at over the years live in their heads.
 
 ## Reporting a change from your own code
 
