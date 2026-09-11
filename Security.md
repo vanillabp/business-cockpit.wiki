@@ -32,6 +32,11 @@ every single request. Browsers and proxies cut a header off somewhere around two
 disagree about where. So the token carries the identity, and what the user may do is worked out per
 request.
 
+The identity provider is asked while a user logs in, not on every request after that. The groups
+it answers with travel in the token, and every later request reads them from there. A group
+somebody is given or loses in the identity provider therefore reaches the cockpit at that user's
+next login, and the life of the cookie described next is the longest that can take.
+
 The cookie is `bc` by default, `HttpOnly` always, and it lives twelve hours unless
 `business-cockpit.jwt.cookie.expires-duration` says otherwise. It outlives the browser window on
 purpose: a link from an e-mail or a bookmark opens without a second login. Set
