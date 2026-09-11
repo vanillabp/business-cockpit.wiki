@@ -171,11 +171,10 @@ indexes it as it arrives.
 It uses [MongoDB](https://www.mongodb.com/docs/manual/administration/install-community/) from
 version 4.4 on. MongoDB has to run as a replica set, because the cockpit reads its change stream and
 MongoDB offers that on a replica set only. The change stream is where the live updates of the lists
-come from. Compatible databases work as well;
+come from. Compatible databases work as well, and
 [Azure Cosmos DB for MongoDB](https://learn.microsoft.com/en-us/azure/cosmos-db/mongodb/introduction)
-is in use, and the
-[Oracle Database API for MongoDB](https://docs.oracle.com/en/database/oracle/mongodb-api/) and
-[FerretDB](https://www.ferretdb.com/) are candidates nobody has tried yet.
+is in use. If you need another document database, please open an
+[issue](https://github.com/vanillabp/business-cockpit/issues).
 
 ## What it is built from
 
