@@ -91,8 +91,8 @@ site of a business case, and the column definitions and cell renderers of the tw
 [User task forms and status sites](User-task-forms-and-status-sites) says what each of them is
 handed. A module may publish more parts than those, which a cockpit of your own can then place in
 its own screens: a button in the header which starts a new case, or a menu entry leading to a page
-of the module's own. The delivered cockpit has no region for either, so a part like that is only
-worth publishing where the cockpit is one you built yourself.
+of the module's own. The delivered cockpit has no region for either, so such a part needs a cockpit
+you built yourself.
 
 ## The path a report takes
 
@@ -198,8 +198,8 @@ you and where it hurts.
 The reports arrive over REST or over Kafka. The REST side is described by an OpenAPI specification,
 which the clients and the servers are generated from; the Kafka side carries the same content as
 protobuf messages. Either way the interface is written down, which is why reporting to the cockpit
-does not depend on the library the cockpit happens to ship: a system which is no workflow module at
-all can report over the same API.
+does not depend on the library the cockpit happens to ship: a system which is not a workflow module
+at all can report over the same API.
 
 Inside a workflow module the choice is those two ways and nothing else. Version 1 let an application
 put a way of its own in their place by declaring a bean; version 2 builds the transport while the
