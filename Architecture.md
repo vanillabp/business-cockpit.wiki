@@ -188,10 +188,8 @@ virtual thread while they are open.
 
 The delivered user interface is a React application. It uses the components of the NPM package
 `@vanillabp/bc-ui`, and a workflow module's own parts use `@vanillabp/bc-shared`, which both sides
-share.
-
-The user interface is also the part which fits an organisation least well. Every company brings its
-own framework, its own version of it, its own component library and its own design, so the delivered
+share. It is also the part which fits an organisation least well. Every company brings its own
+framework, its own version of it, its own component library and its own design, so the delivered
 application gets copied and rebuilt, and the copy drifts away from what the cockpit expects of it.
 Today the answer is to treat the React application as an example and to write your own against the
 same APIs; [Customizing the user interface](Customizing-the-user-interface) says how far that gets
