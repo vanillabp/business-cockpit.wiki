@@ -77,14 +77,14 @@ access is decided. [Security](Security) is about that.
 
 The cockpit cannot know the forms of a workflow module. They are written by the team which wrote the
 workflow, they change with it, and they are deployed with it. So they are not built into the cockpit
-at all. They are loaded at the moment they are needed, from the workflow module which serves them,
-using [module federation](https://webpack.js.org/concepts/module-federation/).
+at all. They are loaded by the browser at the moment they are needed, from the workflow module which
+serves them, using [module federation](https://webpack.js.org/concepts/module-federation/).
 
-A workflow module registers itself with the cockpit while it starts. The registration says where the
-module answers and where its user interface is served from. From then on the cockpit offers a path
-of its own for that module and forwards everything below it, so the browser loads the form from the
-cockpit's address even though the workflow module produced it. That is what keeps the browser on one
-origin.
+A workflow module registers itself with the cockpit while it starts. The registration says the
+address the module itself answers on, its `workflow-module-uri`, and where its user interface is
+served from. From then on the cockpit offers a path of its own for that module and forwards
+everything below it, so the browser loads the form from the cockpit's address even though the
+workflow module produced it. That is what keeps the browser on one origin.
 
 What a workflow module publishes this way is a small, fixed set: the form of a user task, the status
 site of a business case, and the column definitions and cell renderers of the two lists.
