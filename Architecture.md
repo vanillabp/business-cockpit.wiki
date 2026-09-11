@@ -90,7 +90,9 @@ What a workflow module publishes this way is a small, fixed set: the form of a u
 site of a business case, and the column definitions and cell renderers of the two lists.
 [User task forms and status sites](User-task-forms-and-status-sites) says what each of them is
 handed. A module may publish more parts than those, which a cockpit of your own can then place in
-its own screens.
+its own screens: a button in the header which starts a new case, or a menu entry leading to a page
+of the module's own. The delivered cockpit has no region for either, so a part like that is only
+worth publishing where the cockpit is one you built yourself.
 
 ## The path a report takes
 
