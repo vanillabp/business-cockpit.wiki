@@ -130,6 +130,11 @@ security context from it. Today that means the module needs the same HMAC key th
 with, configured in the module and kept in step with the cockpit's. It is the weakest part of this
 design, and it is the reason a module cannot simply be pointed at a different cockpit.
 
+Other ways of signing in are being worked on. The plan is to let the cockpit check tokens the way
+Spring Boot does it with OAuth 2 and OpenID Connect: the token travels in the `Authorization`
+header, and a workflow module verifies it without holding the key it was signed with. Which
+release brings that is still open.
+
 A module which checks nothing is reachable by every logged-in user of the cockpit, whatever the
 lists show them.
 
