@@ -38,17 +38,17 @@ flowchart TB
     subgraph C["Business Cockpit server"]
         UI["React application<br>and bc-ui components"]
         GUI["GUI API<br>lists, search, one task"]
-        BPMS["BPMS API<br>takes in what is reported"]
         PROXY["Proxy<br>to the workflow modules"]
+        BPMS["BPMS API<br>takes in what is reported"]
         DB[("MongoDB<br>modules, workflows, user tasks")]
     end
 
     subgraph W["Workflow module, inside a business application"]
-        BIZ["Business code<br>details providers"]
-        CA["Cockpit adapter"]
         BA["VanillaBP BPMS adapter"]
-        OB[("Outbox store<br>next to the workflow aggregate")]
         FED["Federated user interface<br>forms and status sites"]
+        CA["Cockpit adapter"]
+        OB[("Outbox store<br>next to the workflow aggregate")]
+        BIZ["Business code<br>details providers"]
     end
 
     E["BPMS<br>Camunda 7, Camunda 8, ..."]
@@ -59,11 +59,14 @@ flowchart TB
     BPMS --> DB
     B -. "forms, loaded through" .-> PROXY
     PROXY --> FED
-    CA --> OB
-    OB --> BPMS
-    CA --> BIZ
     BA --> E
     E --> CA
+    CA -- "one entry per event" --> OB
+    OB -- "when it is dispatched" --> BIZ
+    BIZ -- "the report" --> BPMS
+    %% holds the federated user interface above the outbox store, so that the proxy's
+    %% arrow and the report's arrow do not cross
+    FED ~~~ OB
 ```
 
 The browser talks to the cockpit and to nothing else. Everything a workflow module serves reaches
