@@ -157,6 +157,9 @@ unknown, which is the same answer an id that was never reported gets, so the ans
 nobody that the case exists.
 
 Asking for the user tasks of a case is answered the same way first: no access to the case, no tasks.
+The usual caller is the status site of a workflow, which shows what is open on the case right now,
+either so the reader can pick a task up and work on it, or so they can see where the case stands.
+
 Which of its tasks you then get is a second question, and the caller asks it with the query
 parameter `llatcup`, short for "limit list according to current user's permissions". Sent as `true`,
 which is the default, the site gets the tasks this user could work on. Sent as `false` it gets every
