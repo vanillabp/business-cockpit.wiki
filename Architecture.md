@@ -198,4 +198,9 @@ you and where it hurts.
 The reports arrive over REST or over Kafka. The REST side is described by an OpenAPI specification,
 which the clients and the servers are generated from; the Kafka side carries the same content as
 protobuf messages. Either way the interface is written down, which is why reporting to the cockpit
-does not depend on the library the cockpit happens to ship.
+does not depend on the library the cockpit happens to ship: a system which is no workflow module at
+all can report over the same API.
+
+Inside a workflow module the choice is those two ways and nothing else. Version 1 let an application
+put a way of its own in their place by declaring a bean; version 2 builds the transport while the
+extension is assembled, so there is no bean to replace. That is a gap rather than a decision.
