@@ -162,9 +162,12 @@ either so the reader can pick a task up and work on it, or so they can see where
 
 Which of its tasks you then get is a second question, and the caller asks it with the query
 parameter `llatcup`, short for "limit list according to current user's permissions". Sent as `true`,
-which is the default, the site gets the tasks this user could work on. Sent as `false` it gets every
-user task of the case. Both are wanted, because a status site which says what a case is up to needs
-other tasks than one which says what the reader has to do.
+and a missing value counts as `true`, the answer follows the same rule as the main task list:
+assigned to me, me as a candidate, one of my groups as a candidate, or addressed to nobody, and
+never a task which excludes me. Sent as `false` that filter is left out and the tasks of the case
+come back whoever they address. Whether the ones which have already ended are among them is a third
+question, answered by `mode` in the request body: `OpenTasks` leaves them out, any other value keeps
+them.
 
 Up to version 0.4.0 the delivered application passed no filter at all and every logged-in user saw
 every case. If your application relies on that, override `getWorkflows`, `getWorkflowsUpdated`,
