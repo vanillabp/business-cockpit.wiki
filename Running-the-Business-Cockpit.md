@@ -1,8 +1,8 @@
 The Business Cockpit is published as a runnable jar. You need a MongoDB behind it and a handful of
 configuration values, and the application itself tells you which ones are still missing.
 
-This page is about running the delivered cockpit as it is. Deriving an application from it is
-[Building a custom Business Cockpit](Building-a-custom-Business-Cockpit).
+This page is about running the delivered cockpit as it is. Taking the cockpit as a dependency of an
+application of your own is [Building a custom Business Cockpit](Building-a-custom-Business-Cockpit).
 
 1. [What you need](#what-you-need)<br>
    The jar, the database, and the user directory the demo profile expects.
@@ -76,7 +76,14 @@ fewer change events than MongoDB does.
 
 ## Starting it
 
-First the simulator, which serves the user directory:
+First the simulator, which serves the user directory. The cockpit brings none of its own: outside
+the demo profile it expects an identity provider, usually one speaking OpenID Connect, and
+[Security](Security) says how that is put in front of it. The profile `local` fills that seam with a
+bean which loads the users over HTTP from `dev-shell-simulator.users-uri`, by default
+`http://localhost:8079/dev-shell/user`. The simulator answers there because it carries the dev shell
+simulator inside it, and the users it serves are the `dev-shell-simulator.users` block of its
+configuration. It ships with one user, `test`. To serve others, write them in a `users.yaml` of the
+same shape and start the simulator with `--spring.config.additional-location=./users.yaml`.
 
 ```sh
 java --add-opens=java.base/java.lang=ALL-UNNAMED \
