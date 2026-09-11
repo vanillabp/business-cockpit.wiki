@@ -1,16 +1,22 @@
 ## The VanillaBP Business Cockpit
 
-The Business Cockpit is the application business people work in. It lists the user tasks somebody may
-work on and the business cases those tasks belong to, and it shows each case's own forms and pages
-inside its own screens. Like [VanillaBP](https://www.vanillabp.io) itself it is
-[BPMS](https://en.wikipedia.org/wiki/Business_process_management#Definitions)-agnostic, so tasks from
-Camunda 7, from Camunda 8 and from any other engine end up in one list.
+The Business Cockpit is the application business people work in. It lists the user tasks somebody
+may work on and the business cases those tasks belong to, and it shows each case's own forms and
+pages inside its own screens. Like [VanillaBP](https://www.vanillabp.io) itself it is
+[BPMS](https://en.wikipedia.org/wiki/Business_process_management#Definitions)-agnostic, so tasks
+from Camunda 7, from Camunda 8 and from any other engine end up in one list. A system which runs no
+workflow at all can report tasks as well. Such a task points at a page of the application it came
+from, and opening it takes the user straight there.
 
-It is a microservice of its own. It runs no workflow and holds no business data. The applications
-which do are called workflow modules, and each of them reports its user tasks and its business cases
-to the cockpit, serves the forms for them, and answers the questions the cockpit asks about them. So
-a workflow module needs no web application of its own for its user tasks, and a company needs no
-second place to look for work.
+It is a microservice of its own. It runs no workflow and processes no business data. The
+applications which do are called workflow modules, and each of them reports its user tasks and its
+business cases to the cockpit, serves the forms for them, and answers the questions the cockpit asks
+about them. The cockpit holds what they report, as a copy it can search and sort.
+
+So a workflow module needs no web application of its own for its user tasks. And nobody has to walk
+through one application after the other to find out what is to be done. Every application offers
+work, and without one place to collect it, each user has to gather it and then sort out for
+themselves what is urgent and what can wait.
 
 If you only want to see it running, read
 [Running the Business Cockpit](Running-the-Business-Cockpit) and start the jar. If you are about to
@@ -23,14 +29,17 @@ The cockpit shows two lists, and both of them are filled by what the workflow mo
 
 The list of user tasks holds what the logged-in user may work on: the tasks assigned to them, the
 tasks their groups are candidates for, and the tasks nobody said anything about. Opening a task
-loads the form from the workflow module which owns it. Saving and completing that form is the
-workflow module's own business, and the cockpit hears about the result the same way it hears about
-everything else, as a report.
+loads the form from the workflow module which owns it. A task which points at another application
+carries the type `EXTERNAL` instead, and is meant to open there. The user interface delivered today
+does not follow such a link yet, and tells the user the type is not supported. Saving and completing
+that form is the workflow module's own business, and the cockpit hears about the result the same way
+it hears about everything else, as a report.
 
 The list of business cases holds the workflows a user may see. Opening one loads a status site from
-the workflow module, which says where the case stands and may offer actions on it, cancelling it for
-instance. Both lists take their columns from the business data the workflow module reported, so a
-column can hold a customer name or an amount, and a user can search, sort and filter by it.
+the workflow module, which may tell about the details of the case and where it stands, and may offer
+actions on it, cancelling it for instance. Both lists take their columns from the business data the
+workflow module reported, so a column can hold a customer name or an amount, and a user can search,
+sort and filter by it.
 
 Around the two lists the cockpit adds what a single workflow module cannot do on its own. It holds
 one login for everything a user sees. It passes the user on to every workflow module it reaches, so
