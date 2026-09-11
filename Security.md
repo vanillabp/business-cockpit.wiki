@@ -169,12 +169,6 @@ come back whoever they address. Whether the ones which have already ended are am
 question, answered by `mode` in the request body: `OpenTasks` leaves them out, any other value keeps
 them.
 
-Up to version 0.4.0 the delivered application passed no filter at all and every logged-in user saw
-every case. If your application relies on that, override `getWorkflows`, `getWorkflowsUpdated`,
-`getWorkflow` and `kwic` in a controller of your own and pass `null` for both the users and the
-groups. It concerns the delivered application only: the filter has always lived in the concrete
-controller, and the library has always left the decision to it.
-
 ## Who sees which user task
 
 A user task shows up for the user it is assigned to, for a user named in its `candidateUsers`, for a
