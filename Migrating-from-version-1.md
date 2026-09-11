@@ -39,8 +39,8 @@ contracts, so a cockpit and a workflow module of different versions still unders
 ## The dependency
 
 Version 1 was an artifact of the cockpit repository, one per BPMS, together with the
-`adapters-commons` it depended on. Those artifacts are maintained for the 0.8.x line and end with
-0.9.0.
+`adapters-commons` it depended on. Those artifacts are maintained for the 0.8.x line. They are not
+part of 0.9.0 any more.
 
 Version 2 has a repository per BPMS, and one artifact per platform in each of them:
 
@@ -124,9 +124,11 @@ own path today. This is a step backwards rather than a decision, and it is meant
 
 ## Where the version 1 documentation lives
 
-It stays where it is. The version 1 adapters are documented in the README files below `adapters/` of
-the [cockpit repository](https://github.com/vanillabp/business-cockpit), and they are maintained
-along the 0.8.x line. Moving them into this wiki would describe an integration which no longer
-ships.
+In the history of the [cockpit repository](https://github.com/vanillabp/business-cockpit). The
+version 1 adapters were documented in the README files below `adapters/`, and 0.9.0 removed that
+directory from the main branch. Read those files at the
+[0.4.0 tag](https://github.com/vanillabp/business-cockpit/tree/0.4.0/adapters), the last release
+which carried them, or on the branch of the 0.8.x line. They are not copied into this wiki,
+because that would describe an integration which no longer ships.
 
 [Releases](Releases) says which line is which.
