@@ -37,6 +37,18 @@ it answers with travel in the token, and every later request reads them from the
 somebody is given or loses in the identity provider therefore reaches the cockpit at that user's
 next login, and the life of the cookie described next is the longest that can take.
 
+That is what the delivered application does. `JwtUserDetailsProvider` is what its name says: it
+reads the user out of the token and asks nobody. An application of your own may answer differently,
+because the bean is replaceable: give it a `userDetailsProvider` bean of your own and it decides
+what a request knows about the person making it. That is the place to reach an identity manager
+directly, when roles have to be current rather than as old as the login.
+
+If you do that, cache what you resolve. Without a cache every HTTP request becomes a question to the
+identity manager, and a list which loads thirty rows asks thirty times. What has proven itself in
+customer projects: hold a resolved user for up to a day, empty the cache once a night at a quiet
+hour, and keep a way to empty it by hand for the moment somebody's roles change and the change has
+to be seen now. None of this is in the cockpit, it belongs in the provider you write.
+
 The cookie is `bc` by default, `HttpOnly` always, and it lives twelve hours unless
 `business-cockpit.jwt.cookie.expires-duration` says otherwise. It outlives the browser window on
 purpose: a link from an e-mail or a bookmark opens without a second login. Set
