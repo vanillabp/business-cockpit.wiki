@@ -77,7 +77,7 @@ The parameters are whatever you declare, in any order. These are recognized:
 | `PrefilledUserTaskDetails` | The details the adapter already filled in, to change and return |
 | your workflow aggregate | The aggregate of the case this task belongs to |
 | `@TaskParam("name") ...` | One variable the task can see |
-| `@DetailsEvent DetailsEvent.Event` | Which lifecycle event caused this call: `CREATED`, `UPDATED`, `COMPLETED` or `CANCELED` |
+| `@DetailsEvent DetailsEvent.Event` | Which lifecycle event caused this call: `CREATED` or `UPDATED`. `COMPLETED` and `CANCELED` are declared but never passed today, because no provider runs for an end |
 | `@MultiInstanceElement ...` | The multi-instance context, where the task is part of one |
 
 The prefilled object also carries what you cannot set: the task's id, the BPMN process id and

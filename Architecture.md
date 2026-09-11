@@ -145,8 +145,11 @@ The question at step 3 is not whether the task is still there. An outbox entry h
 characters of arguments, which is room for the kind of event and the identifiers and for nothing
 else. The assignee, the candidates, the dates, the business key and the version of the deployed
 process are therefore read when the entry is dispatched, and only then. A task which was completed
-or cancelled is not read at all: the cockpit has to strike it off its list and needs nothing about
-it.
+or cancelled is not read at all today, and that is a gap rather than a decision. The cockpit's own
+API accepts the same fields for an end as for a change, and version 1 sent them, so the list of
+completed tasks could show the business data a case was finished with. Today it keeps what the last
+change reported. A `@UserTaskDetailsProvider` is not called for an end either, although the
+parameter which tells it so exists.
 
 What that read costs differs per BPMS. Camunda 7 queries the engine and looks in its history where
 the task has already ended. Camunda 8 asks the cluster's searchable storage, which runs behind the
