@@ -81,6 +81,38 @@ answered. The hierarchies themselves are held in memory: a registration puts the
 hierarchy there, and after a restart the cockpit reads it back from the registrations it has
 stored.
 
+Many companies will not allow the team lead example. A bank or an insurer asks that roles are
+handed out in the identity provider alone, where they are reviewed, and not by the deployment of a
+workflow module. The hierarchy is still worth having there, in another shape: as a mapping of
+roles onto permissions.
+
+A permission is technical. Access to an HTTP resource, or the right to work on one kind of user
+task. Give it a name and say which roles hold it:
+
+```yaml
+vanillabp:
+  workflow-modules:
+    taxi-ride:
+      cockpit:
+        group-hierarchy:
+          ACCOUNTING:
+            - RELEASE_PAYMENT
+          TEAM_LEAD:
+            - RELEASE_PAYMENT
+```
+
+Anybody in `ACCOUNTING` or `TEAM_LEAD` now has `RELEASE_PAYMENT` among their groups. Report the
+user task with `RELEASE_PAYMENT` as its candidate group and it reaches those users and nobody
+else. Protect the REST controller behind it with `hasAuthority('RELEASE_PAYMENT')` and it asks for
+the permission rather than naming a role. Letting a third role release payments is then a line of
+configuration instead of a change of the code.
+
+The cockpit puts the resolved groups into the security context as Spring Security authorities, so
+`hasAuthority` works there as it stands. A workflow module builds a security context of its own,
+which the next section describes. The adapter hands it the same hierarchy as a
+`WorkflowModuleGroupHierarchy` bean, and `GroupHierarchyResolver` is the class which resolves
+groups with it.
+
 ## Reaching a workflow module
 
 Everything a workflow module serves reaches the browser through the cockpit. The cockpit opens a
