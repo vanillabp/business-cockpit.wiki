@@ -204,3 +204,8 @@ all can report over the same API.
 Inside a workflow module the choice is those two ways and nothing else. Version 1 let an application
 put a way of its own in their place by declaring a bean; version 2 builds the transport while the
 extension is assembled, so there is no bean to replace. That is a gap rather than a decision.
+
+What listens on that API does not have to be the VanillaBP Business Cockpit either. A team which
+wants a task list of its own can take the reports and build one, and the gain is the one the cockpit
+adapter brings everywhere else: the task list is written against this API instead of against Camunda
+or whichever engine runs underneath, and a change of engine leaves it alone.
