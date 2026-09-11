@@ -113,7 +113,8 @@ sequenceDiagram
     E->>A: a user task was created
     A->>O: one entry, in the workflow's own transaction
     O-->>O: the transaction commits
-    D->>E: what is this task now?
+    D->>E: the task as the BPMS holds it now
+    E-->>D: assignee, candidates, dates
     D->>P: enrich it
     P-->>D: title, columns, candidates
     D->>S: the report, over REST or Kafka
@@ -129,13 +130,28 @@ The steps in words:
 2. The adapter writes one outbox entry. The entry carries identifiers and nothing else, and it goes
    into the same store and the same transaction as the workflow aggregate the event is about. Until
    that transaction commits, nothing has happened.
-3. VanillaBP's outbox dispatches the entry afterwards. Now the adapter asks the engine what the task
-   or the workflow looks like at this moment, calls your `@UserTaskDetailsProvider` or
-   `@WorkflowDetailsProvider` method to enrich it, and renders the titles from your templates.
+3. VanillaBP's outbox dispatches the entry afterwards. Everything the cockpit is told is put
+   together now: the adapter asks the BPMS what it holds about that task or that workflow, calls
+   your `@UserTaskDetailsProvider` or `@WorkflowDetailsProvider` method to enrich it, and renders
+   the titles from your templates.
 4. The result goes to the cockpit server, over REST or over Kafka.
    [Connecting a workflow module](Connecting-a-workflow-module) says how that is configured.
 5. The cockpit stores it and tells every open browser about it, so a list which is on screen updates
    itself.
+
+The question at step 3 is not whether the task is still there. An outbox entry holds at most 2048
+characters of arguments, which is room for the kind of event and the identifiers and for nothing
+else. The assignee, the candidates, the dates, the business key and the version of the deployed
+process are therefore read when the entry is dispatched, and only then. A task which was completed
+or cancelled is not read at all: the cockpit has to strike it off its list and needs nothing about
+it.
+
+What that read costs differs per BPMS. Camunda 7 queries the engine and looks in its history where
+the task has already ended. Camunda 8 asks the cluster's searchable storage, which runs behind the
+engine, so a record which has not arrived yet gives the entry back for another try instead of
+dropping it. The Process-Engine-API has no query API at all, and its adapter answers out of what its
+subscriptions delivered. Where a BPMS says it does not know the task any more, nothing is reported
+and the log says so.
 
 Two things follow from reading at step 3 rather than at step 1. A report carries the state at the
 moment it is sent, not at the moment the event happened, so a burst of changes to one task arrives
