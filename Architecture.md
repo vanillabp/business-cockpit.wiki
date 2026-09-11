@@ -17,10 +17,12 @@ on.
 
 The Business Cockpit is a microservice. It serves the user interface, keeps what has been reported
 to it, and answers the user interface's questions. It runs nothing else. That also makes it the
-place for the workflows a whole company shares. A holiday request is a workflow module like any
-other, and so is arranging who stands in for somebody who is away. The cockpit brings no stand-ins
-of its own: a stand-in sees another person's tasks where a workflow module reported them to that
-person, and nowhere else.
+natural home for what a whole company shares. A holiday request is a workflow module like any other.
+What goes beyond workflows is built into a cockpit of your own, and that is where such functions
+have been put: one company added pages for arranging who stands in for somebody who is away, kept
+that in the user record and loaded the stand-in's roles when the person logs in, and another added a
+way of looking at the lists the way a colleague sees them. Neither comes with the delivered cockpit.
+They belong here rather than in every application, because here they are written once.
 
 A workflow module is a bundle inside a business application: the BPMN files, the business code which
 serves them, and the user interface for the user tasks of those workflows. It has its own release
@@ -86,13 +88,13 @@ served from. From then on the cockpit offers a path of its own for that module a
 everything below it, so the browser loads the form from the cockpit's address even though the
 workflow module produced it. That is what keeps the browser on one origin.
 
-What a workflow module publishes this way is a small, fixed set: the form of a user task, the status
-site of a business case, and the column definitions and cell renderers of the two lists.
-[User task forms and status sites](User-task-forms-and-status-sites) says what each of them is
-handed. A module may publish more parts than those, which a cockpit of your own can then place in
-its own screens: a button in the header which starts a new case, or a menu entry leading to a page
-of the module's own. The delivered cockpit has no region for either, so such a part needs a cockpit
-you built yourself.
+What a workflow module publishes this way are the entry points the delivered cockpit knows: the form
+of a user task, the status site of a business case, and the column definitions and cell renderers of
+the two lists. [User task forms and status sites](User-task-forms-and-status-sites) says what each
+of them is handed. A module may publish anything else as well, a button in the header or an entry in
+the menu for instance. Which regions exist for such a part is decided by the user interface, not by
+the cockpit, and since nearly every company writes its own, that set is theirs to choose. The
+delivered application offers none of them today.
 
 ## The path a report takes
 
