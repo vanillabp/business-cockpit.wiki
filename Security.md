@@ -51,9 +51,10 @@ deployment writes the key into its configuration once.
 
 ## Groups and how they grow
 
-The groups in the token come from the user directory: whatever answers who a user is says which
-groups they are in. In the demo profile that is the simulator, in a deployment it is your identity
-provider.
+A user's groups come from the user directory: whatever answers who a user is says which groups
+they are in. In the demo profile that is the simulator, in a deployment it is your identity
+provider. They are read once, while the user logs in, and written into the token as the claim
+`authorities`.
 
 Those groups are then widened, on every request rather than once at login. A workflow module may
 report a group hierarchy while it registers, saying that one group stands for others:
@@ -73,6 +74,12 @@ A team lead therefore sees what a team member sees, without anybody putting them
 hierarchies of every registered workflow module are merged and followed through, so a chain of two
 steps resolves as well. Because this happens per request, a workflow module which registers again
 with a changed hierarchy changes what its users see right away, with no new login.
+
+The widening lives in the security context of the request and nowhere else. It is never written
+back into the token, so it costs no room in any header and it is gone once the request is
+answered. The hierarchies themselves are held in memory: a registration puts the module's
+hierarchy there, and after a restart the cockpit reads it back from the registrations it has
+stored.
 
 ## Reaching a workflow module
 
