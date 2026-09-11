@@ -16,7 +16,11 @@ on.
 ## The parts and how they fit
 
 The Business Cockpit is a microservice. It serves the user interface, keeps what has been reported
-to it, and answers the user interface's questions. It runs nothing else.
+to it, and answers the user interface's questions. It runs nothing else. That also makes it the
+place for the workflows a whole company shares. A holiday request is a workflow module like any
+other, and so is arranging who stands in for somebody who is away. The cockpit brings no stand-ins
+of its own: a stand-in sees another person's tasks where a workflow module reported them to that
+person, and nowhere else.
 
 A workflow module is a bundle inside a business application: the BPMN files, the business code which
 serves them, and the user interface for the user tasks of those workflows. It has its own release
