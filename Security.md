@@ -229,6 +229,17 @@ Whether this is wanted is a question of the business, so it is written in the co
 cockpit rather than in the code of a workflow module. It is on for everything until somebody says
 otherwise, and it can be switched off for the whole cockpit, for one workflow module, for one
 workflow or for a single user task.
+
+What this rule covers is the list and what the cockpit itself stored about a task. It says nothing
+about the form behind it. That form is served by the workflow module, and the module decides what it
+shows: it may serve the case as it always did, show a reduced view, or refuse. A module which holds
+sensitive data should make that decision rather than assume the cockpit made it.
+
+There is a gap here today, and it is worth knowing about. A module cannot tell that it is being
+asked because of this rule. It sees a request from a signed-in person and its own roles say nothing
+about an earlier view, so a request which its own API would refuse today can still reach a form
+through the cockpit. The cockpit does not hand over a reason for showing the task, and the module
+has no way to ask for one.
 [Configuration](Configuration#what-somebody-keeps-seeing-after-the-role-is-gone) holds the keys.
 Switching it off stops the notes from being written and stops the ones already written from
 counting.
