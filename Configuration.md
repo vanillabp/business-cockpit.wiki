@@ -10,6 +10,8 @@ reference rather than the first thing to read.
    The database, the name, and the account workflow modules report with.
 1. [Titles, live updates and e-mails](#titles-live-updates-and-e-mails)<br>
    What the user interface shows, how often it refreshes, and how a notification is sent.
+1. [What somebody keeps seeing after the role is gone](#what-somebody-keeps-seeing-after-the-role-is-gone)<br>
+   The one setting written on four levels in the cockpit itself.
 1. [Where a workflow module writes its keys](#where-a-workflow-module-writes-its-keys)<br>
    The four levels, and which of them wins.
 1. [Where the reports go](#where-the-reports-go)<br>
@@ -122,6 +124,42 @@ configuration differently today.
 
 Notifications are also off per user until that user switches them on, and a user who never logged in
 is never notified, because the address comes from the record written at login.
+
+## What somebody keeps seeing after the role is gone
+
+A user task somebody opened stays visible to them, even after the group which brought them the task
+is taken away. [Security](Security#a-task-you-worked-on-stays-yours) says who sees what because of
+it. The setting is on until somebody writes otherwise.
+
+| Key | Default | What it is |
+|---|---|---|
+| `business-cockpit.opened-tasks-stay-visible` | `true` | What holds for every workflow module which says nothing of its own |
+| `business-cockpit.workflow-modules.<moduleId>.opened-tasks-stay-visible` | the value above | What holds for one workflow module |
+| `business-cockpit.workflow-modules.<moduleId>.workflows.<workflow>.opened-tasks-stay-visible` | the value above | What holds for one workflow |
+| `business-cockpit.workflow-modules.<moduleId>.workflows.<workflow>.user-tasks.<task>.opened-tasks-stay-visible` | the value above | What holds for one user task |
+
+The most specific value wins, the way it does for the keys of a workflow module further down this
+page. What differs is where they are written. A workflow module says what it reports, while this
+says what the cockpit shows, so this one stands in the cockpit's own configuration.
+
+```yaml
+business-cockpit:
+  opened-tasks-stay-visible: false
+  workflow-modules:
+    taxi-ride:
+      opened-tasks-stay-visible: true
+      workflows:
+        TaxiRide:
+          opened-tasks-stay-visible: false
+          user-tasks:
+            approve:
+              opened-tasks-stay-visible: true
+```
+
+The workflow is named by its BPMN process id and the user task by its task definition, which are
+the values a report carries. Both are read while a task is opened and again while a list is built,
+so switching the setting off stops the cockpit from noting new views and stops the notes it already
+holds from counting. Switching it on again brings those notes back.
 
 ## Where a workflow module writes its keys
 
