@@ -80,8 +80,31 @@ modules go into them. Three abstract classes hold the shape:
 * `AbstractWorkflowListGuiApiController`
 * `AbstractWorkflowModulesGuiApiController`
 
-The delivered application implements them in five concrete controllers, and each one answers a
-different question:
+Each of them asks its subclass one question, and that question is who may see what. A controller of
+yours answers it with a visibility and is done:
+
+```java
+@RestController
+@RequestMapping(path = "/gui/api/v1")
+public class TasklistController extends AbstractUserTaskListGuiApiController {
+
+    @Override
+    protected UserTaskVisibility userTasksVisibleTo(
+            final UserDetails currentUser) {
+
+        return UserTaskVisibility.everythingTheUserMayWorkOn(currentUser);
+
+    }
+
+}
+```
+
+The visibility reaches the list, the search, the page of a single task and every action on one, so
+the answer is given once and holds everywhere. `UserTaskVisibility`, `WorkflowVisibility` and
+`WorkflowModuleVisibility` each name the ready-made views the cockpit ships with, and each of them
+can be built by hand where none of those fits.
+
+The delivered application answers five times, and each answer is a controller of a few lines:
 
 | Controller | Path | What it answers |
 |---|---|---|

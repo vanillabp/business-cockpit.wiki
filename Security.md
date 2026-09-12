@@ -15,7 +15,7 @@ provider, which the last section describes.
 1. [Who sees which workflow](#who-sees-which-workflow)<br>
    The rule the delivered workflow list applies, and what a detail view answers.
 1. [Who sees which user task](#who-sees-which-user-task)<br>
-   The four lists, the exclusion rule, and one place where the check is missing.
+   The three lists, the exclusion rule, and the one part which is not filtered yet.
 1. [Putting an identity provider in front of it](#putting-an-identity-provider-in-front-of-it)<br>
    The bean to replace, and what has to stay.
 
@@ -197,11 +197,14 @@ The delivered application offers that rule in three shapes, and the user interfa
 | `/gui/api/v1/current-user` | Only what is mine personally, without the groups and without unaddressed tasks |
 | `/gui/api/v1/user-roles` | The tasks my groups may take which are not already assigned to me |
 
-One thing is worth knowing before you rely on the lists as a boundary. Fetching a single user task
-by its id is not checked today: a logged-in user who knows the id gets the task, and so do claiming,
-assigning and setting a follow-up date. The lists decide what a user finds, not what a user can
-reach. The same is true of the live update stream, which every logged-in browser receives in full
-rather than filtered by what its user may see.
+All three are boundaries, not only ways of finding things. Asking for one task by its id is
+answered by the rule of the list it hangs below, and so are marking as read, claiming, assigning
+and setting a follow-up date. A task the list would not show is reported as unknown, which is the
+answer an id that was never reported gets, and an action on such a task changes nothing. So the
+narrow list has the narrow task page, and knowing an id buys nobody anything.
+
+The live update stream is the part which is not filtered yet. Every logged-in browser receives it in
+full rather than cut down to what its user may see.
 
 ## Putting an identity provider in front of it
 
