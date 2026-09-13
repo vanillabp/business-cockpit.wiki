@@ -177,9 +177,10 @@ It reads the aggregate in the transaction which dispatches the report, long afte
 your own code may be working on the same case, and that transaction writes the aggregate back when it
 commits. So a change your own code made in between is written over without a word, unless the
 aggregate carries a version attribute. With one, the later of the two writers reads a conflict
-instead: your own transaction repeats it, and the dispatch leaves the outbox entry unfinished and
-sends the report again from a fresh reading of the case. VanillaBP warns about this while an
-application starts, naming the workflow module, the BPMN process and the aggregate.
+instead: the write of the dispatch is refused and your change stands, and where your own
+transaction is the later one it reads the conflict and repeats. The report of your change then
+carries what you wrote, which is the point. VanillaBP warns about the missing version attribute
+while an application starts, naming the workflow module, the BPMN process and the aggregate.
 [Reporting workflows and user tasks](Reporting-workflows-and-user-tasks) says why a provider is not
 saved for and why a change you make there is written all the same, and the platform's page
 [Workflow aggregates](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-aggregates)
