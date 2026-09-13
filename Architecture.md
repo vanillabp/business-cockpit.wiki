@@ -241,9 +241,12 @@ protobuf messages. Either way the interface is written down, which is why report
 does not depend on the library the cockpit happens to ship: a system which is not a workflow module
 at all can report over the same API.
 
-Inside a workflow module the choice is those two ways and nothing else. Version 1 let an application
-put a way of its own in their place by declaring a bean; version 2 builds the transport while the
-extension is assembled, so there is no bean to replace. That is a gap rather than a decision.
+Inside a workflow module the choice is those two ways or one of your own. A bean of type
+`BusinessCockpitTransport` takes the place of both, which is what version 1 allowed through its
+publishing beans. The call sits at the end of the outbox dispatch, so a transport written by an
+application is handed a finished report and rides the same transaction and the same repetition as a
+shipped one. [Connecting a workflow module](Connecting-a-workflow-module#rest-kafka-or-a-way-of-your-own)
+shows the bean.
 
 What listens on that API does not have to be the VanillaBP Business Cockpit either. A team which
 wants a task list of its own can take the reports and build one, and the gain is the one the cockpit
