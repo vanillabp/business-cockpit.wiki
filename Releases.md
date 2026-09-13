@@ -82,6 +82,15 @@ cockpit adapter of its BPMS, in that BPMS' own repository.
 [Migrating from version 1](Migrating-from-version-1) is that step, and it happens together with the
 move from VanillaBP 1 to VanillaBP 2.
 
+One configuration change in this release stops a cockpit from booting, and it is worth checking
+before you deploy. A template directory now says where it is, with `classpath:` or `file:` in front
+of it. That holds for `business-cockpit.notification.templates.<medium>` in the cockpit and for
+`vanillabp.cockpit.template-loader-path` in a workflow module. A value which was valid before and
+carries no prefix ends the boot, and the message repeats it with both prefixes so the fix is one line
+long. The gain is the other half: the notification templates may now come from a directory of the
+file system, so an operator changes the wording of a mail without a new build.
+[Configuration](Configuration#titles-live-updates-and-e-mails) has both keys.
+
 ### Up to 1.0
 
 Released with VanillaBP 2.0. What is still open before it is written down where it belongs: the seam
