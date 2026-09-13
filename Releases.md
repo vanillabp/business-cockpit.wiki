@@ -84,8 +84,11 @@ move from VanillaBP 1 to VanillaBP 2.
 
 ### Up to 1.0
 
-Released with VanillaBP 2.0. What is still open before it is written down where it belongs: the seam
-letting an application bring its own way of reporting, described under
-[Migrating from version 1](Migrating-from-version-1), and a written description of what a cockpit
-user interface has to do, described under
+Released with VanillaBP 2.0. What is still open before it is written down where it belongs: a written
+description of what a cockpit user interface has to do, described under
 [Customizing the user interface](Customizing-the-user-interface).
+
+The seam letting a workflow module bring its own way of reporting is no longer among them. A bean of
+type `BusinessCockpitTransport` takes the place of REST and Kafka, which
+[Connecting a workflow module](Connecting-a-workflow-module#rest-kafka-or-a-way-of-your-own)
+describes.
