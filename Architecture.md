@@ -172,6 +172,18 @@ moment it is sent, not at the moment the event happened, so a burst of changes t
 as one report. And a send which fails leaves the entry where it is, so it is repeated until it gets
 through.
 
+The order is the third thing, and it comes from the outbox rather than from step 3. The outbox promises
+no order. Entries are dispatched in parallel, and an entry whose send failed comes back after the
+entries planned later have already gone through. A change can therefore reach the cockpit after the
+change which followed it, and the end of a task can reach it before the report that the task was
+created at all.
+
+So the cockpit weighs every report against what it holds, and it weighs by the timestamp of the event
+and not by the moment the report arrived. Over Kafka as over REST. A report which is older than what is
+stored changes nothing, and nothing arriving after an end undoes that end. An end of a task or a case
+the cockpit does not know yet creates it, finished; the creation arriving later then fills in what the
+end could not say, instead of opening a task which never closes.
+
 ## Why the store is a document database
 
 The cockpit does not know what a list column holds. A workflow module reports business data of its
