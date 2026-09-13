@@ -1,15 +1,17 @@
 The delivered cockpit runs as it is, and sooner or later you want your own icons, your own colours,
 your own access rules or a screen the delivered one does not have. Then you build an application of
-your own and let it inherit the cockpit.
+your own and let the cockpit come along with a dependency.
 
-It is a Spring Boot application with one dependency, one base class and a handful of beans it writes
-itself. The user interface is a separate question, on
+It is a Spring Boot application with one dependency and a handful of beans it writes itself. The
+user interface is a separate question, on
 [Customizing the user interface](Customizing-the-user-interface).
 
 1. [The library and the application](#the-library-and-the-application)<br>
    Which of the two modules you depend on, and why they are two.
 1. [Setting the application up](#setting-the-application-up)<br>
-   The dependency, the base class, and what it brings with it.
+   The dependency, and the class you write next to it.
+1. [What it switches on for your whole application](#what-it-switches-on-for-your-whole-application)<br>
+   Four Spring features which are not the cockpit's alone, and how to take them over.
 1. [The controllers you write yourself](#the-controllers-you-write-yourself)<br>
    The five which decide who sees what, and what happens without them.
 1. [The beans nobody else can write for you](#the-beans-nobody-else-can-write-for-you)<br>
@@ -45,11 +47,11 @@ One dependency:
 </dependency>
 ```
 
-And a main class extending the cockpit's:
+And a main class which says nothing about the cockpit:
 
 ```java
 @SpringBootApplication
-public class MyCockpitApplication extends io.vanillabp.cockpit.BusinessCockpitApplication {
+public class MyCockpitApplication {
 
     public static void main(final String... args) {
         SpringApplication.run(MyCockpitApplication.class, args);
@@ -58,18 +60,35 @@ public class MyCockpitApplication extends io.vanillabp.cockpit.BusinessCockpitAp
 }
 ```
 
-`BusinessCockpitApplication` has no code in it. It carries annotations, and extending it is how your
-application gets them: the component scan over `io.vanillabp.cockpit`, the three configuration
-property classes, and `@EnableWebSecurity`, `@EnableMethodSecurity(securedEnabled = true)`,
-`@EnableAsync` and `@EnableScheduling`. `@SpringBootApplication` and the `main` method stay yours.
+That is the whole setup. The jar carries auto-configurations, Spring Boot reads them because the
+dependency is there, and they register the services, the persistence, the GUI API and the security
+chains. There is nothing to extend and nothing to remember.
 
-Those four switches apply to your whole application and not only to the cockpit. `@Secured` works on
-your own beans afterwards, and your own `@Scheduled` and `@Async` methods run on the pools this sets
-up. That is worth knowing before you add the base class to an application which already has
-scheduling of its own.
+`BusinessCockpitStandaloneApplication` of the `container` module is that class plus a default
+profile for its demo setup, so it is the shortest example there is.
 
-`BusinessCockpitStandaloneApplication` of the `container` module does exactly this and nothing else,
-so it is the shortest example there is.
+There used to be a base class, `io.vanillabp.cockpit.BusinessCockpitApplication`, and an application
+got the cockpit by extending it. The class is still there and it is empty now, so an application
+which still names it compiles and behaves as it did. Drop the `extends` when you touch the class
+next; it goes away with 1.0, which [Releases](Releases) says as well.
+
+## What it switches on for your whole application
+
+Four Spring features the cockpit is built on are not the cockpit's alone. They act on every bean of
+your application. That used to be visible in your own source, because the base class was something
+you wrote down, and it arrives with the dependency now. So each of them reports itself in the log on
+every start, saying what it does and what to write to decide it instead.
+
+| Annotation | What it does to your application | How to decide it yourself |
+|---|---|---|
+| `@EnableWebSecurity` | Spring Security builds its filter chain, and every request passes it | Write `@EnableWebSecurity` on your own class. Spring Boot adds it when nobody else does, so it is on either way |
+| `@EnableMethodSecurity(securedEnabled = true)` | `@Secured` is enforced on every bean, yours included. The cockpit needs it for the BPMS API | `business-cockpit.method-security.enabled: false`, and write `@EnableMethodSecurity` yourself |
+| `@EnableAsync` | Every `@Async` method returns at once and runs on a task executor. The cockpit has no such method itself | `business-cockpit.async.enabled: false` |
+| `@EnableScheduling` | Every `@Scheduled` method runs on Spring's scheduler, the cockpit's own scheduled work included | `business-cockpit.scheduling.enabled: false` |
+
+Those properties exist for an application which wants to take the decision, not as a way to trim the
+cockpit down. Method security off leaves the BPMS API with what its own security chain protects, and
+scheduling off stops the notifications and the live updates of the user interface with it.
 
 ## The controllers you write yourself
 

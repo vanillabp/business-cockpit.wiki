@@ -82,9 +82,20 @@ cockpit adapter of its BPMS, in that BPMS' own repository.
 [Migrating from version 1](Migrating-from-version-1) is that step, and it happens together with the
 move from VanillaBP 1 to VanillaBP 2.
 
+For a derived cockpit there is one thing to do, and it can wait. `BusinessCockpitApplication` is
+deprecated: the cockpit now arrives through auto-configuration, so there is nothing left to extend.
+The class is empty and stays until 1.0, so an application which still extends it compiles and
+behaves as before. Drop the `extends` and you are done, see
+[Building a custom Business Cockpit](Building-a-custom-Business-Cockpit#setting-the-application-up).
+The same page lists the four Spring annotations which the cockpit now switches on for your whole
+application from the auto-configuration, each of which says so in the log on every start.
+
 ### Up to 1.0
 
-Released with VanillaBP 2.0. What is still open before it is written down where it belongs: the seam
+Released with VanillaBP 2.0. `BusinessCockpitApplication` is removed here, so an application which
+still names it has to drop the `extends` before this step.
+
+What is still open before it is written down where it belongs: the seam
 letting an application bring its own way of reporting, described under
 [Migrating from version 1](Migrating-from-version-1), and a written description of what a cockpit
 user interface has to do, described under
