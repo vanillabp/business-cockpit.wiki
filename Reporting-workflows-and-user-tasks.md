@@ -147,8 +147,34 @@ that side.
 The details of a user task also say who is meant to work on it and who hears about it.
 
 `assignee` is the one person the task belongs to. `candidateUsers` and `candidateGroups` are who may
-take it. `excludedCandidateUsers` is who may not, whatever the candidates say, and it is what four
-eyes are made of: the person who did the previous step is barred from the next one.
+take it. `excludedCandidateUsers` is who may not, whatever the rest says, and it is what four eyes
+are made of: the person who did the previous step is barred from the next one.
+
+`admittedUsers` is who may see the task without being asked to work on it. Anybody you put there
+reaches the task in the cockpit, whether or not they are a candidate and whatever their groups look
+like later on. The common use is reading back a case: keep in your aggregate who worked on which
+task, and report that list, so a clerk can still open what they entered after they moved to another
+team.
+
+```java
+@UserTaskDetailsProvider(taskDefinition = "approve")
+public void approveDetails(
+        final Ride ride,
+        final PrefilledUserTaskDetails details) {
+
+    details.setCandidateGroups(List.of("APPROVERS"));
+    details.setAdmittedUsers(ride.getClerksWhoWorkedOnIt());
+
+}
+```
+
+The list is read each time you report the task, and nothing is added behind your back. A task
+reported before you filled the list carries nobody until you report it again, which
+`aggregateChanged` below is for.
+
+What an admitted reader gets to see is your decision, not the cockpit's. The cockpit lists the task
+and opens your form, and your form decides whether they only read or may still change something.
+[Security](Security) says how the cockpit weighs these fields against each other.
 
 `dueDate` and `followUpDate` are the two dates the lists sort and filter by. Where they come from is
 a business question, and the aggregate usually holds the answer.

@@ -175,27 +175,40 @@ either so the reader can pick a task up and work on it, or so they can see where
 Which of its tasks you then get is a second question, and the caller asks it with the query
 parameter `llatcup`, short for "limit list according to current user's permissions". Sent as `true`,
 and a missing value counts as `true`, the answer follows the same rule as the main task list:
-assigned to me, me as a candidate, one of my groups as a candidate, or addressed to nobody, and
-never a task which excludes me. Sent as `false` that filter is left out and the tasks of the case
-come back whoever they address. Whether the ones which have already ended are among them is a third
-question, answered by `mode` in the request body: `OpenTasks` leaves them out, any other value keeps
-them.
+assigned to me, me as a candidate, one of my groups as a candidate, admitting me, or addressed to
+nobody, and never a task which excludes me. Sent as `false` that filter is left out and the tasks of
+the case come back whoever they address. Whether the ones which have already ended are among them
+is a third question, answered by `mode` in the request body: `OpenTasks` leaves them out, any other
+value keeps them.
 
 ## Who sees which user task
 
 A user task shows up for the user it is assigned to, for a user named in its `candidateUsers`, for a
-member of a group named in its `candidateGroups`, and when it names none of those at all. On top of
-that comes one rule which takes tasks away: a user named in `excludedCandidateUsers` does not see
-the task, whatever the candidates say. That is how four eyes are enforced, and only the workflow
-module can fill it, because only it knows who did the previous step.
+member of a group named in its `candidateGroups`, for a user named in its `admittedUsers`, and when
+it names none of those at all. On top of that comes one rule which takes tasks away: a user named in
+`excludedCandidateUsers` does not see the task, whatever the rest says. That is how four eyes are
+enforced, and only the workflow module can fill it, because only it knows who did the previous step.
+
+`admittedUsers` is the one of those four which says nothing about working on the task. A workflow
+module writes it to let somebody reach a task although no work of theirs is waiting on it. Usually
+they worked on the task earlier and want to read back what they entered. They keep it whatever
+happened to their groups since, and they never had to be a candidate for it.
+
+What such a reader may then do is the module's question, not the cockpit's. The cockpit lists the
+task and opens the module's form, and the form decides what it shows.
+[Reporting workflows and user tasks](Reporting-workflows-and-user-tasks) says how a details provider
+fills the list.
 
 The delivered application offers that rule in three shapes, and the user interface uses all of them:
 
 | Endpoint | What it holds |
 |---|---|
-| `/gui/api/v1` | The main list: assigned to me, mine as a candidate, my groups' tasks, and the tasks nobody addressed |
+| `/gui/api/v1` | The main list: assigned to me, mine as a candidate, my groups' tasks, the tasks admitting me, and the tasks nobody addressed |
 | `/gui/api/v1/current-user` | Only what is mine personally, without the groups and without unaddressed tasks |
 | `/gui/api/v1/user-roles` | The tasks my groups may take which are not already assigned to me |
+
+Only the main list carries `admittedUsers`. The other two say what is addressed to somebody today
+and what their groups may take, and a task somebody may merely read is neither.
 
 All three are boundaries, not only ways of finding things. Asking for one task by its id is
 answered by the rule of the list it hangs below, and so are marking as read, claiming, assigning
