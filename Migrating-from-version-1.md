@@ -16,8 +16,8 @@ is only about the cockpit's half.
    Nine of them, one reason each.
 1. [What behaves differently](#what-behaves-differently)<br>
    The four changes you will notice in the cockpit.
-1. [What you cannot do yet](#what-you-cannot-do-yet)<br>
-   One thing version 1 could and version 2 cannot.
+1. [Your own way to the cockpit](#your-own-way-to-the-cockpit)<br>
+   What becomes of a publishing bean of version 1.
 1. [Where the version 1 documentation lives](#where-the-version-1-documentation-lives)<br>
    For an application which stays on the old line for a while.
 
@@ -111,16 +111,28 @@ The `version` attribute of `@UserTaskDetailsProvider` is refused. Version 1 docu
 read it, so applications wrote it believing it worked. An application which names it does not start,
 and the message says to match by `id` or `taskDefinition` instead.
 
-## What you cannot do yet
+## Your own way to the cockpit
 
 Version 1 let an application replace the way reports travel. The publishing beans were declared with
 `@ConditionalOnMissingBean`, so an application which declared a `UserTaskPublishing` bean of its own
 got its own way instead of REST or Kafka.
 
-Version 2 has no such seam, on either platform. The transport is built inside the adapter and is not
-a bean anything can replace, so an application which used that in version 1 has no way to bring its
-own path today. This is a step backwards rather than a decision, and it is meant to be fixed before
-1.0. Until then, an application which needs its own way has to stay on the version 1 adapters.
+Version 2 has the same seam, in one place instead of three. A bean of type
+`BusinessCockpitTransport` replaces both shipped transports, and it has one method per kind of
+report: the user task, the workflow and the registration of the workflow module. Version 1 spread
+those over `UserTaskPublishing`, `WorkflowPublishing` and `WorkflowModulePublishing`, so three beans
+of version 1 become one class here. A bean which served one of the three and left the others to the
+shipped way is written by wrapping the shipped transport, which
+[Connecting a workflow module](Connecting-a-workflow-module#rest-kafka-or-a-way-of-your-own) shows.
+
+What such a transport is handed differs from version 1, and in your favour. It is called while an
+outbox entry is dispatched, so the report has been through the BPMS and through your details
+provider before you see it. A call which fails is repeated with a backoff instead of losing the
+report. Version 1 called the publishing bean straight from the engine's thread, and a failure there
+was yours to survive.
+
+An application which reports its own way configures neither `vanillabp.cockpit.rest.base-url` nor
+`vanillabp.cockpit.kafka.bootstrap-servers`. Both of version 1's keys can go.
 
 ## Where the version 1 documentation lives
 

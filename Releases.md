@@ -95,8 +95,11 @@ application from the auto-configuration, each of which says so in the log on eve
 Released with VanillaBP 2.0. `BusinessCockpitApplication` is removed here, so an application which
 still names it has to drop the `extends` before this step.
 
-What is still open before it is written down where it belongs: the seam
-letting an application bring its own way of reporting, described under
-[Migrating from version 1](Migrating-from-version-1), and a written description of what a cockpit
+What is still open before it is written down where it belongs: a written description of what a cockpit
 user interface has to do, described under
 [Customizing the user interface](Customizing-the-user-interface).
+
+The seam letting a workflow module bring its own way of reporting is no longer among them. A bean of
+type `BusinessCockpitTransport` takes the place of REST and Kafka, which
+[Connecting a workflow module](Connecting-a-workflow-module#rest-kafka-or-a-way-of-your-own)
+describes.

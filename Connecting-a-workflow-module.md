@@ -8,8 +8,8 @@ This page is the setup. What your business code then writes is on
    Which artifact to add, per BPMS and per platform.
 1. [The smallest configuration which works](#the-smallest-configuration-which-works)<br>
    Where the cockpit server is, and what it has to know about your module.
-1. [REST or Kafka](#rest-or-kafka)<br>
-   The two ways a report travels, and how to choose.
+1. [REST, Kafka or a way of your own](#rest-kafka-or-a-way-of-your-own)<br>
+   The ways a report travels, and how to choose one.
 1. [How a module registers itself](#how-a-module-registers-itself)<br>
    What happens at startup, and what a cockpit which is down changes about it.
 1. [What the cockpit asks back](#what-the-cockpit-asks-back)<br>
@@ -91,10 +91,11 @@ application is reported in one boot rather than one at a time. A workflow module
 none of these keys reports nothing at all, and the log says so while the application starts. Every
 key, and the four levels a value may be written at, is on [Configuration](Configuration).
 
-## REST or Kafka
+## REST, Kafka or a way of your own
 
-A report travels one of two ways, and exactly one of them is configured. Neither of them, or both,
-ends the boot with a message naming the keys of both.
+A report travels the way you choose. Two ways come with the cockpit adapter, and you configure one
+of them. Neither of them, or both, ends the boot with a message naming the keys of both. The third
+way is one you write yourself, and it needs no key at all.
 
 REST is the straightforward one. `vanillabp.cockpit.rest.base-url` is the address of the cockpit
 server's BPMS API, and choosing that key chooses this way. The report is a POST, and the answer says
@@ -112,9 +113,46 @@ Which one to take is mostly an operations question. REST is one less thing to ru
 straight away whether the cockpit understood the report. Kafka is the obvious choice where your
 other services already talk over it.
 
-Version 1 let an application put its own way in place of these two, by declaring a bean of its own.
-Version 2 has no such seam yet, on either platform;
-[Migrating from version 1](Migrating-from-version-1) says so in more detail.
+Your own way is a bean of type `BusinessCockpitTransport`. Where the application has one, the
+cockpit adapter reports through it and leaves both shipped transports alone. The interface has one
+method per kind of report, and each of them is called while an outbox entry is dispatched. Your
+transport is therefore handed a finished report, and it inherits what the dispatch does around it. A
+call which fails is repeated with a backoff. The call runs in the transaction of the workflow
+aggregate. Several reports about one user task have already collapsed into the one you are given.
+
+On Spring Boot the bean is an ordinary one, and the shipped transport steps aside for it the way
+version 1's publishing beans did:
+
+```java
+@Bean
+public BusinessCockpitTransport ourOwnTransport() {
+    return new OurOwnTransport();
+}
+```
+
+On Quarkus it is a `@Singleton` class or a `@Produces` method. The adapter declares its own transport
+as ArC's `@DefaultBean`, so yours wins without any qualifier.
+
+Such an application configures neither `vanillabp.cockpit.rest.base-url` nor
+`vanillabp.cockpit.kafka.bootstrap-servers`, and it starts all the same. The boot says that the
+reports go through the bean you brought. Where one of the two keys is set as well, the adapter does
+not read it and the boot says so, because a key nobody reads is worse than no key. Both keys next to
+your own bean end the boot, since nothing then says which of the two transports you meant.
+
+To send what a shipped transport sends and do something more with it, wrap it. Ask for the bean of
+type `BusinessCockpitConfiguration` and build the shipped transport from it:
+
+```java
+@Bean
+public BusinessCockpitTransport ourOwnTransport(
+        final BusinessCockpitConfiguration configuration) {
+    return new OurOwnTransport(BusinessCockpitAssembly.transportOf(configuration));
+}
+```
+
+`BusinessCockpitTransport` is a published interface of the cockpit adapter. It is not changed
+without an upgrade note, so a transport of your own is as safe to keep as the configuration keys
+are.
 
 ## How a module registers itself
 
