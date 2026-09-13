@@ -144,19 +144,28 @@ The steps in words:
 The question at step 3 is not whether the task is still there. An outbox entry holds at most 2048
 characters of arguments, which is room for the kind of event and the identifiers and for nothing
 else. The assignee, the candidates, the dates, the business key and the version of the deployed
-process are therefore read when the entry is dispatched, and only then. A task which was completed
-or cancelled is not read at all today, and that is a gap rather than a decision. The cockpit's own
-API accepts the same fields for an end as for a change, and version 1 sent them, so the list of
-completed tasks could show the business data a case was finished with. Today it keeps what the last
-change reported. A `@UserTaskDetailsProvider` is not called for an end either, although the
-parameter which tells it so exists.
+process are therefore read when the entry is dispatched, and only then.
 
-What that read costs differs per BPMS. Camunda 7 queries the engine and looks in its history where
-the task has already ended. Camunda 8 asks the cluster's searchable storage, which runs behind the
-engine, so a record which has not arrived yet gives the entry back for another try instead of
-dropping it. The Process-Engine-API has no query API at all, and its adapter answers out of what its
-subscriptions delivered. Where a BPMS says it does not know the task any more, nothing is reported
-and the log says so.
+An end is read the same way. A task which is over, whether somebody completed it or the process
+withdrew it, goes through the same three steps as a change, and so does a case which reached its
+end. Your details provider runs, with `COMPLETED` or `CANCELED` in hand, and the report carries the
+same fields. That is what lets the list of finished work show the business data a case was finished
+with instead of whatever the last change happened to say.
+
+What that read costs, and what it still finds after an end, differs per BPMS. Camunda 7 queries the
+engine and looks in its history where the task has already ended. History keeps what the task looked
+like but not the variables it saw, so a details provider of a finished task is handed the workflow
+aggregate and no `@TaskParam`. Camunda 8 asks the cluster's searchable storage, which keeps a task
+after it ended and describes it as fully as a running one; that storage runs behind the engine, so a
+record which has not arrived yet gives the entry back for another try instead of dropping it. The
+Process-Engine-API has no query API at all and answers out of what its subscriptions delivered, task
+variables included, for as long as the task fits in the bounded store it keeps.
+
+Where a BPMS says it does not know the task or the case any more, what happens depends on what was
+being reported. A report about work which is still running is dropped and the log says so. An end is
+sent anyway, with its identifiers and without business data, because a completion which never
+arrives leaves a task the cockpit shows as open forever. The cockpit keeps what it already stored
+about that task, so the list falls back to the data of the last change rather than losing it.
 
 Two things follow from reading at step 3 rather than at step 1. A report carries the state at the
 moment it is sent, not at the moment the event happened, so a burst of changes to one task arrives

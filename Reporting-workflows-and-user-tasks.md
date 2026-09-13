@@ -46,6 +46,16 @@ The method is called every time the task changes, so what it returns is always t
 It is called while the report is dispatched, after the engine's transaction committed, so the
 aggregate it is handed is the one your `@WorkflowTask` method left behind.
 
+It is called when the task ends too, with `COMPLETED` or `CANCELED`. That is what makes the list of
+finished work show the business data a case was finished with rather than whatever the last change
+happened to say.
+
+What the engine can still tell you at that point differs. On Camunda 7 a finished task is read from
+history, and history keeps no variables, so your `@TaskParam` parameters are `null` and the workflow
+aggregate is what you work from. Camunda 8 describes a finished task as fully as a running one. The
+wiki of your cockpit adapter says what yours can answer. Where it can answer nothing at all, the end
+is reported anyway, without business data, and the cockpit keeps what the last change told it.
+
 Which task the method belongs to follows VanillaBP's own convention: the method's name is the key,
 and it is matched against the task definition and against the BPMN element id. Where the name does
 not fit, say so:
@@ -102,9 +112,9 @@ The parameters are whatever you declare, in any order. These are recognized:
 | Parameter | What you get |
 |---|---|
 | `PrefilledUserTaskDetails` | The details the adapter already filled in, to change and return |
-| your workflow aggregate | The aggregate of the case this task belongs to |
+| your workflow aggregate | The aggregate of the case this task belongs to, to read |
 | `@TaskParam("name") ...` | One variable the task can see |
-| `@DetailsEvent DetailsEvent.Event` | Which lifecycle event caused this call: `CREATED` or `UPDATED`. `COMPLETED` and `CANCELED` are declared but never passed today, because no provider runs for an end |
+| `@DetailsEvent DetailsEvent.Event` | Which lifecycle event caused this call: `CREATED`, `UPDATED`, `COMPLETED` or `CANCELED` |
 | `@MultiInstanceElement ...` | The multi-instance context, where the task is part of one |
 
 The prefilled object also carries what you cannot set: the task's id, the BPMN process id and
@@ -114,6 +124,36 @@ filled in.
 
 Returning nothing of your own is fine. Where no method matches a task, the prefilled details are
 sent unchanged.
+
+### The aggregate is there to be read
+
+Your method is asked what the cockpit should show. It is not asked to change the case, so VanillaBP
+does not save the aggregate after the method returned. This is on purpose, and it differs from a
+`@WorkflowTask` method, which is saved for.
+
+The reason is when the method runs. A report is put together after the engine's transaction
+committed, on a thread of its own, while your application may be working on the same case. A save
+belonging to the report would race the writes of the workflow itself, and one of the two would read
+a version conflict for no reason anybody asked for.
+
+So change nothing here. If you do want to change something, save it through your own persistence:
+
+```java
+@UserTaskDetailsProvider
+public UserTaskDetails retrievePayment(
+        final Ride ride,
+        final PrefilledUserTaskDetails details) {
+    ride.setLastSeenInTheCockpit(OffsetDateTime.now());
+    rides.save(ride);
+    return details;
+}
+```
+
+One thing to know before you rely on it either way: whether an unsaved change survives is up to your
+persistence, not up to VanillaBP. JPA writes what changed on a managed object when the transaction
+commits, asked for or not. VanillaBP stops saving for you, it cannot stop your persistence from
+writing. So a change you make here and do not save is still your change, with whatever your
+persistence does about it.
 
 ## Describing a business case
 
@@ -133,7 +173,9 @@ public WorkflowDetails rideDetails(
 ```
 
 It may ask for the workflow aggregate and for `PrefilledWorkflowDetails`, and for nothing else. A
-workflow has no task to bind variables from and no lifecycle event of the kind a task has.
+workflow has no task to bind variables from and no lifecycle event of the kind a task has. The
+aggregate is there to be read, the same way it is for a user task, and the same applies to changing
+it: save it yourself or leave it alone.
 
 Two setters on the prefilled object decide who may open the case: `setAccessibleToUsers` and
 `setAccessibleToGroups`. A case which names neither is open to everybody who may use the cockpit.
