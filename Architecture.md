@@ -172,6 +172,19 @@ moment it is sent, not at the moment the event happened, so a burst of changes t
 as one report. And a send which fails leaves the entry where it is, so it is repeated until it gets
 through.
 
+A details provider which writes is a second writer of the case, and that follows from step 3 as well.
+It reads the aggregate in the transaction which dispatches the report, long after the event and while
+your own code may be working on the same case, and that transaction writes the aggregate back when it
+commits. So a change your own code made in between is written over without a word, unless the
+aggregate carries a version attribute. With one, the later of the two writers reads a conflict
+instead: your own transaction repeats it, and the dispatch leaves the outbox entry unfinished and
+sends the report again from a fresh reading of the case. VanillaBP warns about this while an
+application starts, naming the workflow module, the BPMN process and the aggregate.
+[Reporting workflows and user tasks](Reporting-workflows-and-user-tasks) says why a provider is not
+saved for and why a change you make there is written all the same, and the platform's page
+[Workflow aggregates](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-aggregates)
+shows the ways out next to the other pairs of writers which meet this way.
+
 The order is the third thing, and it comes from the outbox rather than from step 3. The outbox promises
 no order. Entries are dispatched in parallel, and an entry whose send failed comes back after the
 entries planned later have already gone through. A change can therefore reach the cockpit after the

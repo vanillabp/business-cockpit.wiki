@@ -153,7 +153,9 @@ One thing to know before you rely on it either way: whether an unsaved change su
 persistence, not up to VanillaBP. JPA writes what changed on a managed object when the transaction
 commits, asked for or not. VanillaBP stops saving for you, it cannot stop your persistence from
 writing. So a change you make here and do not save is still your change, with whatever your
-persistence does about it.
+persistence does about it. Whichever way you write here, give the aggregate a version attribute: the
+report is put together while your application may be changing the same case, and without one the
+later of the two writers wins in silence. [Architecture](Architecture) says what happens with one.
 
 ## Describing a business case
 
