@@ -283,12 +283,18 @@ and no workflow moved.
 @Autowired
 private BusinessCockpitService<Ride> businessCockpitService;
 
+@Transactional
 public void cashWasGiven(final String rideId, final float outstanding) {
     final var ride = rideRepository.findById(rideId).orElseThrow();
     ride.setOutstandingPayment(outstanding);
     businessCockpitService.aggregateChanged(ride);
 }
 ```
+
+The method needs a transaction, and `@Transactional` is what gives it one. The report is written
+into that transaction, next to the change it is about, so the cockpit hears about the change only
+once your change is committed. Called from a thread without a transaction, `aggregateChanged` says
+so and names the method to annotate.
 
 `aggregateChanged(ride)` reports the case and every user task of it. Naming task ids reports only
 those:
@@ -315,6 +321,17 @@ userTask.ifPresent(task -> sendReminder(
 
 `getUserTask` answers straight away and reports nothing. It returns an empty `Optional` where the
 engine does not know that task any more.
+
+Reading needs no transaction of your own, and it uses the one you are in where there is one. So the
+answer is built from the aggregate as your transaction sees it, the change you made a line earlier
+included, even though nothing has written it yet. Where you are in no transaction, say a REST
+endpoint reading a task for a page, VanillaBP opens one for the read and you get your answer all the
+same.
+
+A provider which runs on a read should only read. It is called here like anywhere else, so a change
+it makes to the aggregate stays in your transaction and is written when you commit. Where your case
+notices a second writer, that commit can fail on a version conflict, and a read is a surprising
+place to learn about one.
 
 ## Who may see a workflow module
 
