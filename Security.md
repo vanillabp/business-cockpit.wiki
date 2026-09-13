@@ -15,8 +15,7 @@ provider, which the last section describes.
 1. [Who sees which workflow](#who-sees-which-workflow)<br>
    The rule the delivered workflow list applies, and what a detail view answers.
 1. [Who sees which user task](#who-sees-which-user-task)<br>
-   The three lists, the exclusion rule, what somebody keeps after working on a task, and the one
-   part which is not filtered yet.
+   The three lists, the exclusion rule, and the one part which is not filtered yet.
 1. [Putting an identity provider in front of it](#putting-an-identity-provider-in-front-of-it)<br>
    The bean to replace, and what has to stay.
 
@@ -203,51 +202,6 @@ answered by the rule of the list it hangs below, and so are marking as read, cla
 and setting a follow-up date. A task the list would not show is reported as unknown, which is the
 answer an id that was never reported gets, and an action on such a task changes nothing. So the
 narrow list has the narrow task page, and knowing an id buys nobody anything.
-
-### A task you worked on stays yours
-
-One reason to show a task is not in the task at all. Somebody who opened a task keeps seeing it,
-whatever happens to their groups afterwards. Roles get handed around, people move to another team,
-and a person who filled a form in still has to be able to read what they entered when somebody asks
-about it months later.
-
-The cockpit answers that on its own. It keeps a collection of its own which says who opened which
-task, and a list is built from what the task says plus what those notes say. Only a request for the
-whole task is noted. Scrolling past a task in a list is not working on it, so a long list leaves
-nobody in that collection.
-
-Only the main list works that way. The other two keep what their names say: the list of somebody's
-own tasks holds what is addressed to them today, and the list of what their groups may take holds
-work that is offered to them, which a group they are no longer in does not offer. So the main list
-is where somebody finds a task they once worked on, and it is the list the user interface opens a
-task page from.
-
-The rule which takes tasks away still wins. A user named in `excludedCandidateUsers` does not get
-the task back through an earlier view, so four eyes stay four eyes.
-
-Whether this is wanted is a question of the business, so it is written in the configuration of the
-cockpit rather than in the code of a workflow module. It is on for everything until somebody says
-otherwise, and it can be switched off for the whole cockpit, for one workflow module, for one
-workflow or for a single user task.
-
-What this rule covers is the list and what the cockpit itself stored about a task. It says nothing
-about the form behind it. That form is served by the workflow module, and the module decides what it
-shows: it may serve the case as it always did, show a reduced view, or refuse. A module which holds
-sensitive data should make that decision rather than assume the cockpit made it.
-
-There is a gap here today, and it is worth knowing about. A module cannot tell that it is being
-asked because of this rule. It sees a request from a signed-in person and its own roles say nothing
-about an earlier view, so a request which its own API would refuse today can still reach a form
-through the cockpit. The cockpit does not hand over a reason for showing the task, and the module
-has no way to ask for one.
-[Configuration](Configuration#what-somebody-keeps-seeing-after-the-role-is-gone) holds the keys.
-Switching it off stops the notes from being written and stops the ones already written from
-counting.
-
-The notes live as long as the tasks do. A task deleted from the database takes its notes with it,
-whoever deleted it.
-
-### What is not filtered yet
 
 The live update stream is the part which is not filtered yet. Every logged-in browser receives it in
 full rather than cut down to what its user may see.

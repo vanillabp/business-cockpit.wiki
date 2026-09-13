@@ -82,18 +82,6 @@ cockpit adapter of its BPMS, in that BPMS' own repository.
 [Migrating from version 1](Migrating-from-version-1) is that step, and it happens together with the
 move from VanillaBP 1 to VanillaBP 2.
 
-One thing changes for the people using the cockpit, and it changes without anybody configuring it.
-A user task somebody opened stays in their main list, even after the group which brought them the
-task is taken away. So after the upgrade users will see tasks which had disappeared from their list
-before, and support will be asked about it. The reason is that somebody who worked on a task has to
-be able to read afterwards what they entered.
-
-An installation which does not want that switches it off, for everything or for single workflows,
-with `business-cockpit.opened-tasks-stay-visible`.
-[Configuration](Configuration#what-somebody-keeps-seeing-after-the-role-is-gone) holds the keys and
-[Security](Security#a-task-you-worked-on-stays-yours) the rule. The cockpit starts noting who opens
-which task from the upgrade on, so nothing is shown for a view from before it.
-
 ### Up to 1.0
 
 Released with VanillaBP 2.0. What is still open before it is written down where it belongs: the seam
