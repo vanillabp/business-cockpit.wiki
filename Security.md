@@ -176,17 +176,17 @@ Which of its tasks you then get is a second question, and the caller asks it wit
 parameter `llatcup`, short for "limit list according to current user's permissions". Sent as `true`,
 and a missing value counts as `true`, the answer follows the same rule as the main task list:
 assigned to me, me as a candidate, one of my groups as a candidate, admitting me, or addressed to
-nobody, and never a task which excludes me. Sent as `false` that filter is left out and the tasks of
-the case come back whoever they address. Whether the ones which have already ended are among them
-is a third question, answered by `mode` in the request body: `OpenTasks` leaves them out, any other
-value keeps them.
+nobody, and no task which excludes me without admitting me. Sent as `false` that filter is left out
+and the tasks of the case come back whoever they address. Whether the ones which have already ended
+are among them is a third question, answered by `mode` in the request body: `OpenTasks` leaves them
+out, any other value keeps them.
 
 ## Who sees which user task
 
 A user task shows up for the user it is assigned to, for a user named in its `candidateUsers`, for a
 member of a group named in its `candidateGroups`, for a user named in its `admittedUsers`, and when
 it names none of those at all. On top of that comes one rule which takes tasks away: a user named in
-`excludedCandidateUsers` does not see the task, whatever the rest says. That is how four eyes are
+`excludedCandidateUsers` is no candidate for the task and does not see it. That is how four eyes are
 enforced, and only the workflow module can fill it, because only it knows who did the previous step.
 
 `admittedUsers` is the one of those four which says nothing about working on the task. A workflow
@@ -194,10 +194,16 @@ module writes it to let somebody reach a task although no work of theirs is wait
 they worked on the task earlier and want to read back what they entered. They keep it whatever
 happened to their groups since, and they never had to be a candidate for it.
 
+An admission is the stronger of the two. A user named in `admittedUsers` sees the task even when the
+same task names them in `excludedCandidateUsers`. Four eyes do not suffer from that, for two
+reasons. The first pair of eyes should never be handed the second task in the first place, so the
+case hardly arises. And if the task did reach them, the security of your own workflow module keeps
+the form shut. So the rule reads: the user is admitted, or the user is a candidate and not excluded.
+
 What such a reader may then do is the module's question, not the cockpit's. The cockpit lists the
-task and opens the module's form, and the form decides what it shows.
-[Reporting workflows and user tasks](Reporting-workflows-and-user-tasks) says how a details provider
-fills the list.
+task and opens the module's form, and the form decides what it shows, down to showing nothing at
+all. [Reporting workflows and user tasks](Reporting-workflows-and-user-tasks) says how a details
+provider fills the list.
 
 The delivered application offers that rule in three shapes, and the user interface uses all of them:
 

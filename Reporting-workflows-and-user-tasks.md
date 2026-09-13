@@ -147,14 +147,15 @@ that side.
 The details of a user task also say who is meant to work on it and who hears about it.
 
 `assignee` is the one person the task belongs to. `candidateUsers` and `candidateGroups` are who may
-take it. `excludedCandidateUsers` is who may not, whatever the rest says, and it is what four eyes
-are made of: the person who did the previous step is barred from the next one.
+take it. `excludedCandidateUsers` is who may not, whatever the other two say, and it is what four
+eyes are made of: the person who did the previous step is barred from the next one.
 
 `admittedUsers` is who may see the task without being asked to work on it. Anybody you put there
 reaches the task in the cockpit, whether or not they are a candidate and whatever their groups look
 like later on. The common use is reading back a case: keep in your aggregate who worked on which
 task, and report that list, so a clerk can still open what they entered after they moved to another
-team.
+team. Naming somebody in both lists lets them read the task, because an admission is the stronger
+word of the two.
 
 ```java
 @UserTaskDetailsProvider(taskDefinition = "approve")
