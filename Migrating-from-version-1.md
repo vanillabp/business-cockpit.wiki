@@ -15,7 +15,7 @@ is only about the cockpit's half.
 1. [The keys which are gone](#the-keys-which-are-gone)<br>
    Nine of them, one reason each.
 1. [What behaves differently](#what-behaves-differently)<br>
-   The four changes you will notice in the cockpit.
+   The five changes you will notice in the cockpit.
 1. [Your own way to the cockpit](#your-own-way-to-the-cockpit)<br>
    What becomes of a publishing bean of version 1.
 1. [Where the version 1 documentation lives](#where-the-version-1-documentation-lives)<br>
@@ -31,7 +31,8 @@ Your configuration. The keys are the ones version 1 read, in the places version 
 `vanillabp.cockpit` for the whole application, `vanillabp.workflow-modules.<id>.cockpit` for a
 workflow module, and the workflow and user task levels below it. A list stays a list and the group
 hierarchy stays a map of lists. An application upgrades by changing a dependency, and what the
-cockpit adapter has become inside is nothing it has to know about.
+cockpit adapter has become inside is nothing it has to know about. One value is read more strictly
+than before, `template-loader-path`, and it is under what behaves differently.
 
 Your cockpit server. The REST and Kafka interfaces a workflow module reports on keep their OpenAPI
 contracts, so a cockpit and a workflow module of different versions still understand each other.
@@ -110,6 +111,13 @@ application is named in one boot.
 The `version` attribute of `@UserTaskDetailsProvider` is refused. Version 1 documented it and never
 read it, so applications wrote it believing it worked. An application which names it does not start,
 and the message says to match by `id` or `taskDefinition` instead.
+
+`template-loader-path` says where its directory is. Version 1 read a path without a prefix as a
+directory of the file system, and the cockpit server read the same kind of value as a classpath
+location, so one text meant two things. Now the value carries `classpath:` or `file:` in front of it,
+and one without either ends the boot. The message repeats your value with both prefixes, so an
+application which wrote `/opt/my-application/templates` writes `file:/opt/my-application/templates`.
+`classpath:` and `classpath*:` keep working as they did.
 
 ## Your own way to the cockpit
 

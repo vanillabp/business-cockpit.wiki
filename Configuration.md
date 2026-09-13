@@ -108,17 +108,26 @@ Notifications are off until an e-mail sender is configured:
 | `business-cockpit.notification.max-delivery-attempts` | `120` | Attempts before a notification is given up on, which is two hours at the default interval |
 | `business-cockpit.notification.cleanup-interval` | `PT1H` | How often sent notifications are cleared out |
 | `business-cockpit.notification.cleanup-sent-older-than` | `PT48H` | How long a sent one is kept |
-| `business-cockpit.notification.templates.email` | `templates/notification/email/` | Where the e-mail templates are read from |
+| `business-cockpit.notification.templates.email` | `classpath:templates/notification/email/` | Where the e-mail templates are read from |
 
 Two files are looked for below that path, `email-header` for the subject and `email-body` for the
 text, each as `.ftlh` before `.ftl`. An `.ftlh` produces an HTML mail, an `.ftl` a plain one, and a
 suffix per language works as well, `email-body_de.ftl` next to `email-body.ftl`.
 
-The path is a classpath location and nothing else. Changing the wording of a notification therefore
-means putting your own files on the classpath of your application and building it again. An
-operator cannot edit the text of an e-mail in a deployment. On the workflow module side the same
-kind of key already takes a directory of the file system, so the two sides read the same
-configuration differently today.
+The path says where the directory is, and it has to. `classpath:templates/mine/` reads the templates
+from the application, `file:/etc/business-cockpit/templates/` from the file system of the machine the
+cockpit runs on. A value without either prefix ends the boot, and the message repeats your value with
+both prefixes in front of it, so the fix is to copy the one you meant.
+
+A directory of the file system is what lets an operator change the wording of a mail without a new
+build. Freemarker reads a changed file again a few seconds later, so the edit takes effect while the
+cockpit runs. A directory which cannot be read ends the boot as well, rather than turning up as a
+mail nobody received.
+
+The same rule holds for `vanillabp.cockpit.template-loader-path` in the workflow module, and for the
+same reason: the two sides of the cockpit read one value the same way. Version 1 let that key name a
+directory of the file system with no prefix at all, so an application which upgrades writes `file:`
+in front of it.
 
 Notifications are also off per user until that user switches them on, and a user who never logged in
 is never notified, because the address comes from the record written at login.
@@ -159,7 +168,7 @@ the keys of both. These stand below `vanillabp.cockpit`.
 |---|---|
 | `user-tasks-enabled` | `false` stops user tasks from being reported at all |
 | `workflow-list-enabled` | `false` stops workflows from being reported at all |
-| `template-loader-path` | The directory the title templates are loaded from, described on [Templates](Templates) |
+| `template-loader-path` | The directory the title templates are loaded from, with `classpath:` or `file:` in front of it, described on [Templates](Templates) |
 | `rest.base-url` | The address of the cockpit server's BPMS API, and with it the choice of REST |
 | `rest.authentication.basic` | `true` sends a basic authentication with every report |
 | `rest.authentication.username`, `rest.authentication.password` | The account it is sent with, which is the one the cockpit configured as `bpms-api.username` |

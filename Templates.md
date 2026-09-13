@@ -30,13 +30,19 @@ vanillabp:
     template-loader-path: classpath:cockpit-templates
 ```
 
-The value is a directory of the classpath, written `classpath:cockpit-templates`, or a directory of
-the file system, written plainly or with `file:` in front of it. `classpath*:` is accepted as well
-and loads the same templates as `classpath:`, because Freemarker asks the class loader per template
-and that searches every jar anyway. Those are the four spellings version 1 accepted.
+The value says where the directory is. `classpath:cockpit-templates` reads the templates from the
+workflow module itself, `file:/etc/my-application/cockpit-templates` from the file system.
+`classpath*:` is accepted as well and loads the same templates as `classpath:`, because Freemarker
+asks the class loader per template and that searches every jar anyway.
 
-A directory which cannot be read ends the boot with a message naming the key, rather than showing up
-as a missing title once the first task arrives.
+A value without one of those prefixes ends the boot. Version 1 read a path without a prefix as a
+directory of the file system, and the cockpit server read the same kind of value as a classpath
+location, so one text meant two things depending on which side of the cockpit you wrote it on. Now
+neither side guesses. The message repeats your value with both prefixes in front of it, so an
+application which upgrades copies the one it meant.
+
+A directory which cannot be read ends the boot as well, with a message naming the key, rather than
+showing up as a missing title once the first task arrives.
 
 ## The five templates
 
