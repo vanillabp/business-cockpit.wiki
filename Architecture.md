@@ -7,7 +7,8 @@ on.
 1. [Module federation and the proxy](#module-federation-and-the-proxy)<br>
    How a form written in a workflow module ends up inside a cockpit screen.
 1. [The path a report takes](#the-path-a-report-takes)<br>
-   From an event in the engine to a row in a list, step by step.
+   From an event in the engine to a row in a list, step by step, and what it costs a read when a
+   details provider writes.
 1. [Why the store is a document database](#why-the-store-is-a-document-database)<br>
    What the lists have to do that a table cannot.
 1. [What it is built from](#what-it-is-built-from)<br>
@@ -186,6 +187,12 @@ saved for and why a change you make there is written all the same, and the platf
 [Workflow aggregates](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-aggregates)
 shows the ways out next to the other pairs of writers which meet this way.
 
+The same provider runs when your own code reads a task through
+`BusinessCockpitService.getUserTask`, and there the bill goes to the reader. That read works in the
+transaction the caller is in, so a change the provider makes is left for the caller to commit. A
+read of your own can therefore end in a version conflict, which
+[When a read fails on a version conflict](#when-a-read-fails-on-a-version-conflict) is about.
+
 The order is the third thing, and it comes from the outbox rather than from step 3. The outbox promises
 no order. Entries are dispatched in parallel, and an entry whose send failed comes back after the
 entries planned later have already gone through. A change can therefore reach the cockpit after the
@@ -197,6 +204,40 @@ and not by the moment the report arrived. Over Kafka as over REST. A report whic
 stored changes nothing, and nothing arriving after an end undoes that end. An end of a task or a case
 the cockpit does not know yet creates it, finished; the creation arriving later then fills in what the
 end could not say, instead of opening a task which never closes.
+
+### When a read fails on a version conflict
+
+You meet this as a failure at the end of a method which only read something. On Spring and JPA the
+message looks like this:
+
+```
+ObjectOptimisticLockingFailureException: Unexpected row count (expected row count 1 but was 0)
+  [update ride set customer=?,note=?,version=? where id=? and version=?]
+```
+
+The update in the brackets is what gives it away. Nothing in your method asked for it. It writes the
+workflow aggregate your details provider changed while `getUserTask` was putting its answer
+together, because JPA writes a managed object which changed when the transaction commits. A report
+dispatched in the meantime wrote the same row and counted its version up, so your update finds no
+row left to write and your read is the one which pays.
+
+The first way out is the one to take: let the provider read. It is asked what the cockpit should
+show, and a provider which fills that in and changes nothing never brings a reader into this.
+[Reporting workflows and user tasks](Reporting-workflows-and-user-tasks#the-aggregate-is-there-to-be-read)
+says what a provider may ask for and what it should leave alone. A provider cannot keep the writing
+for the reporting path either, because it is not told which of the two it is in: a read reaches it
+as an `UPDATED` call, the same way a change does.
+
+The other way out is to treat the read like a write. A method which calls `getUserTask` while its
+provider writes has to expect the conflict, so it belongs somewhere it can be repeated, and the
+repeat reads the case again rather than reusing what it read before. Every caller of `getUserTask`
+carries that then, which is why the first way is the better one.
+
+None of this is behaviour of VanillaBP. VanillaBP saves nothing after a details provider. The write
+comes from your persistence, which treats this aggregate like every other managed object it holds,
+and the version attribute which turns a silent loss into a conflict is the one your application put
+on the class. It is ordinary database work between two writers of one row. It is written down here
+because this is where it tends to catch people.
 
 ## Why the store is a document database
 
