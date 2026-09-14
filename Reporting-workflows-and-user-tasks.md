@@ -91,15 +91,22 @@ That method serves the user tasks of every BPMN process the `@WorkflowService` d
 secondary ones included. The columns every task of your module shows are written once this way, and
 `id = UserTaskDetailsProvider.ALL` says the same thing.
 
-Which method a task is served by:
+Which method a task is served by, in this order:
 
-1. the method naming the task, by its `taskDefinition`, by its `id`, or by being called like it,
+1. the method naming the BPMN element id, by `id` or by being called like it,
+1. the method naming the task definition, by `taskDefinition` or by being called like it,
 1. the method writing `*`.
 
 So a method for one task and the method for every task stand next to each other, and the one for
-the task wins. Two methods claiming the same thing are a different matter: the application does not
-start and the message names both. That holds for two methods naming one task and for two methods
-writing `*`.
+the task wins. Where two methods name the same task, one by its element id and one by its task
+definition, the element id wins.
+
+That order says where VanillaBP is going. Every BPMN file has element ids, while a task definition
+is an extra attribute which each BPMS reads its own way. So write `id` where you have the choice. A
+method named that way keeps its task as VanillaBP moves away from the task definition.
+
+Two methods writing the same name are a different matter: the application does not start and the
+message names both. The same happens for two methods writing `*`.
 
 The `version` attribute is reserved and has to stay unset. Version 1 documented it and never read
 it, so applications wrote it believing it worked. An application which names it does not start, and
