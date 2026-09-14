@@ -6,6 +6,8 @@ on.
    The cockpit server, the workflow modules, and the browser which is served by both.
 1. [Module federation and the proxy](#module-federation-and-the-proxy)<br>
    How a form written in a workflow module ends up inside a cockpit screen.
+1. [Work which lives in another application](#work-which-lives-in-another-application)<br>
+   What the cockpit can do for a system which has no form to hand over.
 1. [The path a report takes](#the-path-a-report-takes)<br>
    From an event in the engine to a row in a list, step by step, and what it costs a read when a
    details provider writes.
@@ -96,6 +98,31 @@ of them is handed. A module may publish anything else as well, a button in the h
 the menu for instance. Which regions exist for such a part is decided by the user interface, not by
 the cockpit, and since nearly every company writes its own, that set is theirs to choose. The
 delivered application offers none of them today.
+
+## Work which lives in another application
+
+Not every system which offers work has a form the cockpit could load. A ticket system or a document
+archive has its own pages, and nobody is going to rebuild them. What the cockpit can still do is put
+their work into the same list as everything else.
+
+A workflow module for such a system sets `ui-uri-type` to `EXTERNAL`. Its `ui-uri-path` is then not
+a file the browser loads but the address of a page, and clicking the task opens that page in a
+window of its own. Clicking the same task again brings that window to the front.
+
+Where the address comes from is up to the module. The configured path is the same for every task,
+which is enough when the other application has one page to start from. A details provider may set an
+address per task instead, and the user then lands on the ticket the task is about. A case and its
+status page work the same way.
+
+The cockpit hands the address out the way it was reported. It does not proxy the other application,
+so the browser goes there directly and the address has to be one the browser can reach. Nothing
+travels along with it, neither the session nor the name of the user. Who is looking is the other
+application's own question, and the user may have to log in there a second time.
+
+What the cockpit records about the task stays the cockpit's. Read, claimed and assigned work as they
+do for any other task, and the other application hears nothing about them. The lists show the
+columns the cockpit knows for every task, because a column filled with business data comes from a
+federated module and there is none here.
 
 ## The path a report takes
 

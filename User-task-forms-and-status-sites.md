@@ -20,6 +20,8 @@ parts it needs out of it.
    When the default cell is not enough.
 1. [Parts of your own](#parts-of-your-own)<br>
    Publishing more than the four, for a cockpit which asks for them.
+1. [When the cockpit cannot load your pages](#when-the-cockpit-cannot-load-your-pages)<br>
+   Reporting work from a system which keeps its own user interface.
 
 ## The four parts
 
@@ -114,9 +116,9 @@ vanillabp:
         ui-uri-path: /remoteEntry.js
 ```
 
-`ui-uri-type` has a second value, `EXTERNAL`, meant for a module which brings its own page rather
-than a federated component. The delivered user interface does not act on it today: it loads
-`WEBPACK_MF_REACT` and refuses everything else.
+`ui-uri-type` has a second value, `EXTERNAL`, for a module which keeps its own pages instead of
+handing a federated component over. The cockpit then opens the page rather than loading it, which
+the last section of this page is about.
 
 ## The form of a user task
 
@@ -234,3 +236,45 @@ This is how a workflow module contributes something which belongs to no single c
 a new one for instance. The delivered cockpit has no place to put such a part today, so this is for a
 cockpit of your own, which [Building a custom Business Cockpit](Building-a-custom-Business-Cockpit)
 describes.
+
+## When the cockpit cannot load your pages
+
+Some systems have no federated module to offer. Their user interface was written long before the
+cockpit and in something other than React, and nobody is going to rebuild it. Such a system can
+still report its work, and the cockpit then opens its pages instead of loading them:
+
+```yaml
+vanillabp:
+  workflow-modules:
+    ticket-system:
+      cockpit:
+        ui-uri-type: EXTERNAL
+        ui-uri-path: https://tickets.example.com/open
+```
+
+Clicking a task opens that address in a window of its own, and clicking the same task again brings
+the window that is already open to the front. One address serves every task here, so the user
+arrives at the other system's own list and looks for the ticket there.
+
+A details provider does better. `setUiUriPath` says where this one task is handled:
+
+```java
+@UserTaskDetailsProvider(taskDefinition = "HANDLE_TICKET")
+public UserTaskDetails handleTicket(
+        final Ticket ticket,
+        final PrefilledUserTaskDetails details) {
+    details.setUiUriPath("https://tickets.example.com/ticket/" + ticket.getNumber());
+    return details;
+}
+```
+
+`PrefilledWorkflowDetails` has the same method, for the page which shows the case. What it sets wins
+over the configured path, and a provider which sets nothing leaves that path in place.
+
+Two things the cockpit does not do. It does not proxy the other system, so the address has to be one
+the browser can reach by itself. And it says nothing about the user, so the other system asks who is
+there in its own way and the user may have to log in a second time.
+
+What the cockpit records stays with the cockpit. Read, claimed and assigned work as they do for any
+other task, and the other system hears nothing about them. The lists show the columns the cockpit
+knows for every task, and a column filled with your business data needs a federated module.

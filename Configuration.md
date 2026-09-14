@@ -203,8 +203,8 @@ about.
 | Key | What it is |
 |---|---|
 | `workflow-module-uri` | Where the module answers the cockpit, and where the proxy forwards to |
-| `ui-uri-type` | `WEBPACK_MF_REACT` or `EXTERNAL` |
-| `ui-uri-path` | Where the module's user interface is served from, `/remoteEntry.js` for a federated module |
+| `ui-uri-type` | `WEBPACK_MF_REACT` for forms the cockpit loads into its own screens, `EXTERNAL` for pages of your own |
+| `ui-uri-path` | Where the module's user interface is served from, `/remoteEntry.js` for a federated module and the address of a page for an external one |
 | `i18n-languages` | The languages titles are reported in, written as a list |
 | `bpmn-description-language` | The language the names in the BPMN files are written in; mandatory without templates |
 | `group-hierarchy.<group>` | Which groups a group stands for, written as a list |
@@ -214,9 +214,12 @@ A gap is reported at startup, and every gap of the application is reported in on
 module which writes none of these keys reports nothing to the cockpit, and the log says so while the
 application starts.
 
-Today only `WEBPACK_MF_REACT` is served by the delivered user interface.
-[User task forms and status sites](User-task-forms-and-status-sites) says what that means for a
-module written in another framework.
+`WEBPACK_MF_REACT` means the cockpit loads your forms and shows them inside its own screens.
+`EXTERNAL` means it opens your page in a window of its own and leaves the rest to you, which is the
+way for a system the cockpit cannot load anything from. A details provider may replace the path per
+task or per case, so that the user lands where that one task is handled.
+[User task forms and status sites](User-task-forms-and-status-sites) says what each of the two means
+for a module written in another framework.
 
 ## What one workflow or one user task says for itself
 
