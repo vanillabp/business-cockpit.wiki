@@ -332,6 +332,8 @@ A provider which runs on a read should only read. It is called here like anywher
 it makes to the aggregate stays in your transaction and is written when you commit. Where your case
 notices a second writer, that commit can fail on a version conflict, and a read is a surprising
 place to learn about one.
+[Architecture](Architecture#when-a-read-fails-on-a-version-conflict) shows what that failure looks
+like and what to do with it.
 
 ## Who may see a workflow module
 
