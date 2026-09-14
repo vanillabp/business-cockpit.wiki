@@ -84,10 +84,10 @@ nothing packages them as web components, whatever an older README may have said.
 another framework therefore builds its own lists, its own pages and its own login rather than
 embedding the ones which exist.
 
-And the part which loads a workflow module's forms only understands one kind. `ui-uri-type` has two
-values, and the delivered user interface serves `WEBPACK_MF_REACT` and refuses everything else. So a
-cockpit written elsewhere would have to bring its own way of loading a module's parts, and the forms
-of the workflow modules it loads are React either way.
+And the part which loads a workflow module's forms understands one kind. Of the two values of
+`ui-uri-type`, `EXTERNAL` needs nothing but a window to open, while `WEBPACK_MF_REACT` means module
+federation. So a cockpit written elsewhere would have to bring its own way of loading a module's
+parts, and the forms of the workflow modules it loads are React either way.
 
 This is the least finished part of the Business Cockpit, and it is where most of the effort goes in
 practice. Every organisation brings its own framework, its own version of it, its own component

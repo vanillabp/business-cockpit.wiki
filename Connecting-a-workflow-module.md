@@ -86,6 +86,11 @@ asks and for the forms it loads. `ui-uri-type` and `ui-uri-path` say how the for
 `i18n-languages` names the languages your titles are reported in, and `bpmn-description-language`
 says which language the names in your BPMN files are written in.
 
+A module whose user interface the cockpit cannot load writes `ui-uri-type: EXTERNAL` instead. Then
+`ui-uri-path` is the address of one of your own pages, and opening a task takes the user there in a
+window of its own. Your details provider may hand out an address per task, so that the user lands on
+the very ticket the task is about.
+
 A gap here ends the boot with a message naming the key which fills it, and every gap of the
 application is reported in one boot rather than one at a time. A workflow module which configures
 none of these keys reports nothing at all, and the log says so while the application starts. Every
