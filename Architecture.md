@@ -182,7 +182,7 @@ instead: the write of the dispatch is refused and your change stands, and where 
 transaction is the later one it reads the conflict and repeats. The report of your change then
 carries what you wrote, which is the point.
 
-Nothing says this while the application starts. The cockpit tells VanillaBP that its details
+Nothing tells you at startup that the attribute is missing. The cockpit tells VanillaBP that its details
 providers only read, so VanillaBP saves nothing after them and warns about nothing. A provider
 which writes the aggregate anyway is written by your own persistence, and the version attribute is
 then yours to add.
