@@ -145,7 +145,11 @@ vanillabp.workflow-modules.<moduleId>.workflows.<workflow>.user-tasks.<task>.coc
 ```
 
 The most specific value wins per key. What a user task says beats what its workflow says, and what a
-workflow says beats what its workflow module says. What holds for the whole application, which is
+workflow says beats what its workflow module says. That order is not the cockpit's own: VanillaBP
+walks the levels of every plug-in the same way, and the cockpit hands it these sections and keeps
+its own key names. The same walk knows a position per adapter at every level
+(`vanillabp.adapters.<id>.cockpit.<key>` and the same below a workflow module), which the cockpit
+does not use yet, so nothing binds those keys today and writing one ends the startup on Quarkus. What holds for the whole application, which is
 the transport, the template directory and the two switches, is written once at the top and exists
 nowhere else. There is no global default for what is per module: the modules answer at different
 addresses, so a value written once for all of them would promise something the cockpit cannot keep.
