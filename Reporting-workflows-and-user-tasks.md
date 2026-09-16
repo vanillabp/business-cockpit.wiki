@@ -181,10 +181,18 @@ public WorkflowDetails rideDetails(
 }
 ```
 
-It may ask for the workflow aggregate and for `PrefilledWorkflowDetails`, and for nothing else. A
-workflow has no task to bind variables from and no lifecycle event of the kind a task has. The
-aggregate is there to be read, the same way it is for a user task, and the same applies to changing
-it: save it yourself or leave it alone.
+It may ask for the workflow aggregate and for `PrefilledWorkflowDetails`, and for nothing else. That
+is less than a user task method may ask for, and it follows from where the method stands. A user
+task method is asked about one task and sees the whole context of that task, so a task variable, the
+lifecycle event and the multi-instance element it runs for make sense there. This method is asked
+about the case. There is no task to take a variable from, no lifecycle event of the kind a task has,
+and no multi-instance context, because a case is never an element of a multi-instance. Even the id
+of a task is not a parameter over there. It comes with the prefilled details. Here the aggregate is
+the case, so these two are all there is to ask for. Any other parameter ends the start of your
+application, and the message names the method and says what may stand there.
+
+The aggregate is there to be read, the same way it is for a user task, and the same applies to
+changing it: save it yourself or leave it alone.
 
 Two setters on the prefilled object decide who may open the case: `setAccessibleToUsers` and
 `setAccessibleToGroups`. A case which names neither is open to everybody who may use the cockpit.
