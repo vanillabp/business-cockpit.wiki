@@ -42,19 +42,18 @@ public class TaxiRide {
 }
 ```
 
-The method is called every time the task changes, so what it returns is always the current state.
-It is called while the report is dispatched, after the engine's transaction committed, so the
-aggregate it is handed is the one your `@WorkflowTask` method left behind.
+The method is called every time the task changes. It runs at the moment of the event, in the
+transaction that event arrived in, so the aggregate it is handed is the case as the event left it.
+Where your own code reports a change through `BusinessCockpitService`, that is the case as you
+changed it, written or not.
 
 It is called when the task ends too, with `COMPLETED` or `CANCELED`. That is what makes the list of
 finished work show the business data a case was finished with rather than whatever the last change
 happened to say.
 
-What the engine can still tell you at that point differs. On Camunda 7 a finished task is read from
-history, and history keeps no variables, so your `@TaskParam` parameters are `null` and the workflow
-aggregate is what you work from. Camunda 8 describes a finished task as fully as a running one. The
-wiki of your cockpit adapter says what yours can answer. Where it can answer nothing at all, the end
-is reported anyway, without business data, and the cockpit keeps what the last change told it.
+What the engine can tell you about the task at that moment differs per BPMS, and the wiki of your
+cockpit adapter says what yours answers. Where it can answer nothing at all, the end is reported
+anyway, without business data, and the cockpit keeps what the last change told it.
 
 Which task the method belongs to follows VanillaBP's own convention: the method's name is the key,
 and it is matched against the task definition and against the BPMN element id. Where the name does
@@ -138,10 +137,10 @@ Your method is asked what the cockpit should show. It is not asked to change the
 does not save the aggregate after the method returned. This is on purpose, and it differs from a
 `@WorkflowTask` method, which is saved for.
 
-The reason is when the method runs. A report is put together after the engine's transaction
-committed, on a thread of its own, while your application may be working on the same case. A save
-belonging to the report would race the writes of the workflow itself, and one of the two would read
-a version conflict for no reason anybody asked for.
+The reason is that the method is a question. A save belonging to the report would write the case
+although nobody asked for it, and where the event came from a remote engine that write lands beside
+the writes of your application and one of the two reads a version conflict for no reason anybody
+asked for.
 
 So change nothing here. If you do want to change something, save it through your own persistence:
 
@@ -160,9 +159,10 @@ One thing to know before you rely on it either way: whether an unsaved change su
 persistence, not up to VanillaBP. JPA writes what changed on a managed object when the transaction
 commits, asked for or not. VanillaBP stops saving for you, it cannot stop your persistence from
 writing. So a change you make here and do not save is still your change, with whatever your
-persistence does about it. Whichever way you write here, give the aggregate a version attribute: the
-report is put together while your application may be changing the same case, and without one the
-later of the two writers wins in silence. [Architecture](Architecture) says what happens with one.
+persistence does about it. Whichever way you write here, give the aggregate a version attribute: an
+event of a remote engine is reported in a transaction of its own, so a write of yours and a write of
+the report can meet, and without the attribute the later of the two wins in silence.
+[Architecture](Architecture) says what happens with one.
 
 ## Describing a business case
 

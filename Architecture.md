@@ -134,19 +134,18 @@ back reports nothing and a cockpit which is down loses nothing.
 sequenceDiagram
     participant E as BPMS
     participant A as Cockpit adapter
+    participant P as Your details provider
     participant O as Outbox store
     participant D as Outbox dispatcher
-    participant P as Your details provider
     participant S as Cockpit server
     participant B as Browser
 
     E->>A: a user task was created
-    A->>O: one entry, in the workflow's own transaction
+    A->>A: assignee, candidates, dates, out of the event
+    A->>P: enrich it
+    P-->>A: title, columns, candidates
+    A->>O: one entry carrying the report, in the workflow's own transaction
     O-->>O: the transaction commits
-    D->>E: the task as the BPMS holds it now
-    E-->>D: assignee, candidates, dates
-    D->>P: enrich it
-    P-->>D: title, columns, candidates
     D->>S: the report, over REST or Kafka
     S->>S: stored, and the change stream fires
     S->>B: the list updates itself
@@ -157,57 +156,59 @@ The steps in words:
 1. The engine does something the cockpit cares about: a user task is created, changed, completed or
    cancelled, or a workflow starts or ends. The cockpit adapter of that BPMS hears it. How it hears
    it differs per engine, and each adapter's own wiki describes that.
-2. The adapter writes one outbox entry. The entry carries identifiers and nothing else, and it goes
-   into the same store and the same transaction as the workflow aggregate the event is about. Until
-   that transaction commits, nothing has happened.
-3. VanillaBP's outbox dispatches the entry afterwards. Everything the cockpit is told is put
-   together now: the adapter asks the BPMS what it holds about that task or that workflow, calls
-   your `@UserTaskDetailsProvider` or `@WorkflowDetailsProvider` method to enrich it, and renders
-   the titles from your templates.
-4. The result goes to the cockpit server, over REST or over Kafka.
-   [Connecting a workflow module](Connecting-a-workflow-module) says how that is configured.
+2. The adapter puts the report together right there. It reads what the event says about the task or
+   the case, calls your `@UserTaskDetailsProvider` or `@WorkflowDetailsProvider` method to enrich
+   it, and renders the titles from your templates.
+3. The adapter writes one outbox entry, and the finished report travels with it. The entry goes into
+   the same store and the same transaction as the workflow aggregate the event is about. Until that
+   transaction commits, nothing has happened.
+4. VanillaBP's outbox sends the report afterwards, over REST or over Kafka, and asks nobody anything
+   on the way. [Connecting a workflow module](Connecting-a-workflow-module) says how that is
+   configured.
 5. The cockpit stores it and tells every open browser about it, so a list which is on screen updates
    itself.
 
-The question at step 3 is not whether the task is still there. An outbox entry holds at most 2048
-characters of arguments, which is room for the kind of event and the identifiers and for nothing
-else. The assignee, the candidates, the dates, the business key and the version of the deployed
-process are therefore read when the entry is dispatched, and only then.
+What the report says is what was true at step 2. The assignee, the candidates, the dates, the
+business key and the version of the deployed process come from the event itself, and your details
+provider reads the workflow aggregate as the transaction of that event sees it. A workflow service
+which changed its case and reports the change in the same method is reported with what it wrote. So
+the cockpit shows the state of the event and not the state of some later moment, and that holds when
+the cockpit server is down for an hour and the entries pile up.
 
-An end is read the same way. A task which is over, whether somebody completed it or the process
-withdrew it, goes through the same three steps as a change, and so does a case which reached its
-end. Your details provider runs, with `COMPLETED` or `CANCELED` in hand, and the report carries the
-same fields. That is what lets the list of finished work show the business data a case was finished
-with instead of whatever the last change happened to say.
+The entry itself stays a row of identifiers. The report is kept beside it by VanillaBP and is handed
+back when the entry goes out, so the 2048 characters an outbox entry holds for its arguments are not
+what a report has to fit in. A report of a user task written as JSON is about a kilobyte, and a
+megabyte is the limit.
 
-What that read costs, and what it still finds after an end, differs per BPMS. Camunda 7 queries the
-engine and looks in its history where the task has already ended. History keeps what the task looked
-like but not the variables it saw, so a details provider of a finished task is handed the workflow
-aggregate and no `@TaskParam`. Camunda 8 asks the cluster's searchable storage, which keeps a task
-after it ended and describes it as fully as a running one; that storage runs behind the engine, so a
-record which has not arrived yet gives the entry back for another try instead of dropping it. The
-Process-Engine-API has no query API at all and answers out of what its subscriptions delivered, task
-variables included, for as long as the task fits in the bounded store it keeps.
+An end is built the same way. A task which is over, whether somebody completed it or the process
+withdrew it, goes through the same steps as a change, and so does a case which reached its end. Your
+details provider runs, with `COMPLETED` or `CANCELED` in hand, and the report carries the same
+fields. That is what lets the list of finished work show the business data a case was finished with
+instead of whatever the last change happened to say.
 
-Where a BPMS says it does not know the task or the case any more, what happens depends on what was
-being reported. A report about work which is still running is dropped and the log says so. An end is
-sent anyway, with its identifiers and without business data, because a completion which never
-arrives leaves a task the cockpit shows as open forever. The cockpit keeps what it already stored
-about that task, so the list falls back to the data of the last change rather than losing it.
+Where the BPMS says nothing about the task or the case, what happens depends on what was being
+reported. A report about work which is still running is dropped and the log says so. An end is sent
+anyway, with its identifiers and without business data, because a completion which never arrives
+leaves a task the cockpit shows as open forever. The cockpit keeps what it already stored about that
+task, so the list falls back to the data of the last change rather than losing it.
 
-Two things follow from reading at step 3 rather than at step 1. A report carries the state at the
-moment it is sent, not at the moment the event happened, so a burst of changes to one task arrives
-as one report. And a send which fails leaves the entry where it is, so it is repeated until it gets
-through.
+Two things follow from sending at step 4 rather than at step 2. A send which fails leaves the entry
+where it is, so it is repeated until it gets through. And a burst of changes to one task still
+arrives as one report, because a second report about one task takes the place of the one which is
+still waiting. The one which is left is the youngest of them.
 
-A details provider which writes is a second writer of the case, and that follows from step 3 as well.
-It reads the aggregate in the transaction which dispatches the report, long after the event and while
-your own code may be working on the same case, and that transaction writes the aggregate back when it
-commits. So a change your own code made in between is written over without a word, unless the
-aggregate carries a version attribute. With one, the later of the two writers reads a conflict
-instead: the write of the dispatch is refused and your change stands, and where your own
-transaction is the later one it reads the conflict and repeats. The report of your change then
-carries what you wrote, which is the point.
+A details provider which writes the case is worth a thought, and the answer depends on where the
+event came from. Your provider reads the aggregate in the transaction of the event, and that
+transaction writes back what the provider changed. Where the event reaches you inside your own
+transaction, which is an embedded engine and every report you make through `BusinessCockpitService`,
+that write is your own and there is no second writer at all.
+
+Where the event arrives on a worker thread of a remote engine, the adapter opens a transaction for
+the report, because there is none to join. A provider which writes the case then writes it beside
+your own code, and a change made in between is written over without a word, unless the aggregate
+carries a version attribute. With one, the later of the two writers reads a conflict instead: where
+the report is the later one it is repeated, and where your own transaction is the later one it reads
+the conflict and repeats.
 
 Nothing tells you at startup that the attribute is missing. The cockpit tells VanillaBP that its details
 providers only read, so VanillaBP saves nothing after them and warns about nothing. A provider
@@ -221,8 +222,9 @@ shows the ways out next to the other pairs of writers which meet this way.
 The same provider runs when your own code reads a task through
 `BusinessCockpitService.getUserTask`, and there the bill goes to the reader. That read works in the
 transaction the caller is in, so a change the provider makes is left for the caller to commit. A
-read of your own can therefore end in a version conflict, which
-[When a read fails on a version conflict](#when-a-read-fails-on-a-version-conflict) is about.
+read of your own can therefore end in a version conflict where a report of a remote engine wrote the
+same case, which [When a read fails on a version conflict](#when-a-read-fails-on-a-version-conflict)
+is about.
 
 The order is the third thing, and it comes from the outbox rather than from step 3. The outbox promises
 no order. Entries are dispatched in parallel, and an entry whose send failed comes back after the
@@ -249,8 +251,8 @@ ObjectOptimisticLockingFailureException: Unexpected row count (expected row coun
 The update in the brackets is what gives it away. Nothing in your method asked for it. It writes the
 workflow aggregate your details provider changed while `getUserTask` was putting its answer
 together, because JPA writes a managed object which changed when the transaction commits. A report
-dispatched in the meantime wrote the same row and counted its version up, so your update finds no
-row left to write and your read is the one which pays.
+of an event of a remote engine wrote the same row in the meantime and counted its version up, so
+your update finds no row left to write and your read is the one which pays.
 
 The first way out is the one to take: let the provider read. It is asked what the cockpit should
 show, and a provider which fills that in and changes nothing never brings a reader into this.
