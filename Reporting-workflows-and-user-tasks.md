@@ -105,11 +105,58 @@ is an extra attribute which each BPMS reads its own way. So write `id` where you
 method named that way keeps its task as VanillaBP moves away from the task definition.
 
 Two methods writing the same name are a different matter: the application does not start and the
-message names both. The same happens for two methods writing `*`.
+message names both. The same happens for two methods writing `*`. Two methods share a name only by
+serving different versions of your model, which the next section describes.
 
-The `version` attribute is reserved and has to stay unset. Version 1 documented it and never read
-it, so applications wrote it believing it worked. An application which names it does not start, and
-the message says to match by `id` or `taskDefinition` instead.
+### Which versions of your model a method serves
+
+The `version` attribute says which versions of the deployed BPMN process a method is asked for. A
+method which writes no version serves every version, so a workflow service which never thought about
+versions reports what it always reported.
+
+```java
+@UserTaskDetailsProvider(id = "ApproveRide", version = "1-6")
+public UserTaskDetails approveRideUpToSix(
+        final Ride ride,
+        final PrefilledUserTaskDetails details) {
+    details.setDetails(Map.of("passenger", ride.getPassenger()));
+    return details;
+}
+
+@UserTaskDetailsProvider(id = "ApproveRide", version = ">6")
+public UserTaskDetails approveRideFromSeven(
+        final Ride ride,
+        final PrefilledUserTaskDetails details) {
+    details.setDetails(Map.of("passenger", ride.getPassenger(), "seats", ride.getSeats()));
+    return details;
+}
+```
+
+A version is the version of the process definition as the BPMS counts it, or a version tag written
+into the model (`camunda:versionTag` in Camunda 7, `zeebe:versionTag` in Camunda 8). So a boundary
+is `3` or `release-2024` for one version, `1-3` or `v1.0..v2.0` for a range with both ends included,
+and `>3` or `<v2.0` for an open end. A range separates its ends by `-` or by `..`, and a boundary
+naming a tag which carries a `-` has to use `..`. That is the spelling `@WorkflowTask` uses and it
+means the same here, because both go through the same selection of VanillaBP.
+
+So two methods may name the same task after all, as long as the versions they serve do not overlap.
+That is how one generation of your model gets a method of its own. Overlapping ones end the start of
+your application, and the message names both.
+
+A method which names no version does not take the range of its `@BpmnProcess`, and that is where it
+differs from a `@WorkflowTask` method. The range of the process says which generation of a model
+your workflow runs, and reporting to the cockpit is not running the workflow.
+
+What the BPMS reports decides how far this gets. Camunda 7 and Camunda 8 report the version of every
+task. An engine behind the Process-Engine-API reports a version tag where it writes one and nothing
+otherwise. Where no version arrives, only the methods naming none run, and a method which names one
+is reported while your application starts rather than waiting for an event which never reaches it.
+That report is a warning and not the end of the start, because a version which is not deployed yet
+is what a rolling deployment looks like for a while.
+
+Version 1 documented this attribute and never read it, so a method which carried one served every
+version all the same. The attribute picks the method now, which is what an application writing it
+back then believed it had.
 
 ### What the method may ask for
 
@@ -166,9 +213,11 @@ the report can meet, and without the attribute the later of the two wins in sile
 
 ## Describing a business case
 
-The same idea, once per workflow rather than once per task. `@WorkflowDetailsProvider` has no
-attributes: a `@WorkflowService` class serves one business case, so one method serves every process
-of it.
+The same idea, once per workflow rather than once per task. `@WorkflowDetailsProvider` names no
+task: a `@WorkflowService` class serves one business case, so one method serves every process of it.
+Its one attribute is `version`, which reads the way
+[the one of a user task method](#which-versions-of-your-model-a-method-serves) reads, so one
+generation of your model gets a method of its own here too.
 
 ```java
 @WorkflowDetailsProvider

@@ -108,9 +108,12 @@ Everything is validated while the application starts. Version 1 found a broken s
 first event arrived. Now the log of the first boot is what you work from, and every gap of the
 application is named in one boot.
 
-The `version` attribute of `@UserTaskDetailsProvider` is refused. Version 1 documented it and never
-read it, so applications wrote it believing it worked. An application which names it does not start,
-and the message says to match by `id` or `taskDefinition` instead.
+The `version` attribute of `@UserTaskDetailsProvider` is read now. Version 1 documented it and never
+read it, so a method which carried one served every version of your model. It picks the method now,
+and `@WorkflowDetailsProvider` has the same attribute. A method which names no version keeps serving
+every version, so an application which never wrote the attribute reports what it always reported.
+What a version may name, and what happens where the BPMS reports none, is in
+[Which versions of your model a method serves](Reporting-workflows-and-user-tasks#which-versions-of-your-model-a-method-serves).
 
 `template-loader-path` says where its directory is. Version 1 read a path without a prefix as a
 directory of the file system, and the cockpit server read the same kind of value as a classpath
