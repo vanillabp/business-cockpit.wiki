@@ -43,6 +43,17 @@ Four more shape the database connection, and none of them has to be written:
 | `mongodb.use-tls` | `false` | TLS on the Mongo connection |
 | `mongodb.mode` | `MONGODB_4_8` | `AZURE_COSMOS_MONGO_4_2` for Cosmos DB, which delivers fewer change events than MongoDB does |
 
+Two more say how durable a write has to be. The delivered application writes both. A cockpit which
+writes neither can lose a report and says so on every start:
+
+| Key | Delivered as | What it is |
+|---|---|---|
+| `mongodb.write-concern` | `majority` | How many nodes have to have a write before the cockpit is told it is stored. `majority` is the value which survives a failover of the primary, and `0` ends the start |
+| `mongodb.write-concern-journal` | `true` | Whether each acknowledging node has the write in its journal before it answers. Only read together with `mongodb.write-concern` |
+
+What each value costs, and why a `?w=` in the connection string is not read, is
+[The write concern](Running-the-Business-Cockpit#the-write-concern).
+
 A deployment also wants `spring.threads.virtual.enabled: true`. Nothing reports it as missing,
 because the application runs either way, and without it every open live-update stream and every
 proxied request holds a platform thread.

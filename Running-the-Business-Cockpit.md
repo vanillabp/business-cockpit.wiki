@@ -8,6 +8,8 @@ application of your own is [Building a custom Business Cockpit](Building-a-custo
    The jar, the database, and the user directory the demo profile expects.
 1. [MongoDB](#mongodb)<br>
    Why it has to be a replica set, and how to get one locally.
+1. [The write concern](#the-write-concern)<br>
+   Which value survives a failover of the primary, and what the warning on every start is about.
 1. [Starting it](#starting-it)<br>
    The two commands, and where the user interface is.
 1. [What the first start tells you](#what-the-first-start-tells-you)<br>
@@ -73,6 +75,63 @@ Any MongoDB from 4.4 on works, and so do compatible databases.
 [Azure Cosmos DB for MongoDB](https://learn.microsoft.com/en-us/azure/cosmos-db/mongodb/introduction)
 is in use and has a mode of its own, `mongodb.mode: AZURE_COSMOS_MONGO_4_2`, because it delivers
 fewer change events than MongoDB does.
+
+## The write concern
+
+A write concern says when MongoDB counts a write as stored. The cockpit answers the BPMS adapter
+that a report arrived as soon as the write came back, and the adapter never sends that report again.
+A write which a failover of the primary takes back is therefore a user task which nobody ever sees.
+
+Write `majority`:
+
+```yaml
+mongodb:
+  write-concern: majority
+  write-concern-journal: true
+```
+
+A write which a majority of the replica set has stays there when the primary steps down, whatever
+the size of the set is. The journal flag asks each acknowledging node to have the write on disk
+before it answers, which is only needed where the replica set runs with
+`writeConcernMajorityJournalDefault: false`. The delivered application sets both, because the
+journal setting belongs to the database and the cockpit does not want to depend on it.
+
+Write the value here and not into `spring.mongodb.uri`. The cockpit reads the result of every write,
+because that is how it notices that somebody changed the same document first, and a write read that
+way never carries the write concern of the connection. So a `?w=majority` in the connection string
+is understood by the driver and thrown away afterwards, and the start says so where it finds one.
+
+The cockpit says on every start what it is really writing with. What each value costs:
+
+| `mongodb.write-concern` | survives a failover | what the start says |
+|---|---|---|
+| `majority` | yes | nothing, this is what the delivered cockpit runs with |
+| nothing, or `1` | no | a warning. A write which only the primary has is gone when that primary steps down before another node got it. It stays a warning, because an installation running one node has no failover to lose anything to |
+| `1` plus a journal | no | the same warning. A journal protects the one node against a crash, not the replica set against a failover |
+| `2` and up | cannot be decided here | a warning. Whether a number is a majority depends on how many nodes your replica set has, and the cockpit cannot see that. On a three node set, `2` is a majority, and `majority` says that without depending on the size |
+| the name of a tag set | cannot be decided here | a warning. Which nodes a tag stands for is written in the configuration of the replica set. Below a majority it is the same loss |
+| `0` | no | the start ends. Nobody acknowledges the write, so there is no result to read, and every document the cockpit versions is saved by reading how many documents the write changed |
+
+`mongodb.write-concern-journal` is only read together with `mongodb.write-concern`. A journal flag
+on its own is not a write concern, and a start which finds one alone says so and drops it.
+
+### What a weak write concern does not cost
+
+The user interface. The cockpit reads its own changes through a change stream, and a change stream
+reports only what a majority of the replica set has. A write which a failover takes back never
+reaches a browser, whatever the write concern was. The loss is in the other direction: the report is
+gone and nobody notices, because the BPMS adapter was told it arrived.
+
+### The write concern on Cosmos DB
+
+Cosmos DB speaks the MongoDB protocol and is not a replica set. How durable a write is comes from
+the consistency level of the account rather than from the write concern the driver sends, so the
+table above describes a server such an installation does not have. Read the consistency level of
+your account to learn which write concerns are honoured and what a journal flag means there.
+
+Two things hold on Cosmos DB all the same. `0` ends the start, because the cockpit needs the result
+of its writes and that is decided in the driver and not in the server. And `majority` is the value
+to write, because it is the one the cockpit does not warn about.
 
 ## Starting it
 
@@ -140,6 +199,9 @@ switched off until it is configured:
   interface shows.
 * `business-cockpit.application-uri` and the sender address are asked for once e-mail notifications
   are switched on, because a notification carries a link back into the cockpit.
+* A write concern which can lose a report is named on every start, and the line says what the
+  cockpit is writing with. [The write concern](#the-write-concern) is the one warning which is
+  about data rather than about a feature, and `mongodb.write-concern: 0` ends the start.
 
 One default goes unreported, because the application runs either way:
 `spring.threads.virtual.enabled`. Without it every open live-update stream and every proxied request
