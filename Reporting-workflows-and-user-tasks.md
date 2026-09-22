@@ -154,6 +154,12 @@ is reported while your application starts rather than waiting for an event which
 That report is a warning and not the end of the start, because a version which is not deployed yet
 is what a rolling deployment looks like for a while.
 
+What your own BPMS delivers as the version is written in its adapter wiki, for
+[Camunda 7](https://github.com/vanillabp/businesscockpit-camunda7-adapter/wiki#which-version-it-reports),
+[Camunda 8](https://github.com/vanillabp/businesscockpit-camunda8-adapter/wiki#which-version-of-your-model-a-report-is-about)
+and the
+[Process-Engine-API](https://github.com/vanillabp/businesscockpit-process-engine-api-adapter/wiki#which-version-this-engine-reports-and-what-a-details-provider-may-do-with-it).
+
 Version 1 documented this attribute and never read it, so a method which carried one served every
 version all the same. The attribute picks the method now, which is what an application writing it
 back then believed it had.
