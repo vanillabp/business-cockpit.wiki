@@ -1,19 +1,24 @@
-The cockpit ships with a user interface written in React. It is a full application, not a skeleton,
-and for a first deployment it is usually enough. Change the theme and you have your colours and your
-fonts; that is one file.
+The cockpit ships with a user interface written in React. It is an example of a cockpit user
+interface and not the only one there can be, and for a first deployment it is usually enough. Change
+the theme and you have your colours and your fonts; that is one file.
 
-Beyond that the honest answer is that you copy it. The React application is delivered inside the
-library, and a cockpit of its own takes that copy as the starting point of an application it then
-maintains. This page says what that gets you and where it hurts.
+Beyond that there are two ways to go. You copy the React application and maintain the copy, or you
+build a user interface of your own against a written description of what one has to do. For a long
+time only the first way existed, so copying was the honest answer. The description exists now, and
+this page says what each way gets you.
 
 1. [Changing the look](#changing-the-look)<br>
    The theme object, and the colour names the lists insist on.
 1. [The packages](#the-packages)<br>
-   Which of the three NPM packages a cockpit user interface uses and which a workflow module does.
+   Which of the NPM packages a cockpit user interface uses and which a workflow module does.
 1. [Copying the application](#copying-the-application)<br>
    What a copy has to keep working, and what it costs.
-1. [Another framework](#another-framework)<br>
-   What a user interface of your own has to answer, and what is missing today.
+1. [What a user interface has to answer](#what-a-user-interface-has-to-answer)<br>
+   The three boundaries it sits on, whatever it is written in.
+1. [The description it is built from](#the-description-it-is-built-from)<br>
+   Where it lives, what it covers, and why it is not in the wiki.
+1. [What is still missing](#what-is-still-missing)<br>
+   What the description does not answer yet, and the one thing React stays in charge of.
 
 ## Changing the look
 
@@ -42,15 +47,16 @@ file, so a different font is a different import there.
 
 ## The packages
 
-Three packages are published, and which one you need depends on which side you are on.
+Four packages are published, and which one you need depends on which side you are on.
 
 | Package | Who uses it |
 |---|---|
+| `@vanillabp/bc-official-gui-client` | A cockpit user interface. The client generated from the OpenAPI specification of the GUI API |
 | `@vanillabp/bc-types` | Both. The TypeScript types: `Column`, `ListItem`, `Person`, `Translatable`, and the two enriched objects `BcUserTask` and `BcWorkflow` |
 | `@vanillabp/bc-shared` | Both. The components and types a workflow module writes its forms against, the default list cell, and the theme |
 | `@vanillabp/bc-ui` | A cockpit user interface. The lists, the pages, and the part which loads a workflow module's federated components |
 
-A workflow module needs the first two and never the third, which is what keeps a form from pulling a
+A workflow module needs the middle two and never `bc-ui`, which is what keeps a form from pulling a
 whole cockpit in. [User task forms and status sites](User-task-forms-and-status-sites) is that side.
 
 ## Copying the application
@@ -67,32 +73,90 @@ with the modules it loads, and a federated form built against those versions fai
 longer offers them.
 
 What a copy costs is the usual thing. Every later release of the cockpit changes the original, and
-your copy does not follow along. What the cockpit expects of its user interface, which is what the
-GUI API answers and what the federated parts are handed, is not written down anywhere but in the
-code you copied.
+your copy does not follow along. Nothing tells you when the two have drifted apart, because what the
+cockpit expects of a user interface is not a signature your compiler checks.
 
-## Another framework
+## What a user interface has to answer
 
-The delivered React application is not the only user interface a cockpit could have. Everything it
-does it does through the GUI API, which is an OpenAPI contract with a generated TypeScript client
-next to it, so an application in any framework could answer the same screens.
+A cockpit user interface sits on three boundaries, and they are the same three whatever it is
+written in.
 
-Two things stand in the way today, and both are worth knowing before you plan around them.
+```mermaid
+flowchart TB
+    U["Your user interface<br>lists, pages, the frame"]
 
-The cockpit's own components are React components. They are published as React libraries, and
-nothing packages them as web components, whatever an older README may have said. A user interface in
-another framework therefore builds its own lists, its own pages and its own login rather than
-embedding the ones which exist.
+    subgraph C["Business Cockpit server"]
+        STATIC["/static and /assets<br>serve your built files"]
+        GUI["GUI API /gui/api/v1<br>lists, search, actions, updates"]
+        PROXY["Proxy /wm/&lt;module&gt;<br>to the workflow modules"]
+    end
 
-And the part which loads a workflow module's forms understands one kind. Of the two values of
-`ui-uri-type`, `EXTERNAL` needs nothing but a window to open, while `WEBPACK_MF_REACT` means module
-federation. So a cockpit written elsewhere would have to bring its own way of loading a module's
-parts, and the forms of the workflow modules it loads are React either way.
+    W["Workflow module<br>UserTaskForm, WorkflowPage,<br>UserTaskList, WorkflowList"]
 
-This is the least finished part of the Business Cockpit, and it is where most of the effort goes in
-practice. Every organisation brings its own framework, its own version of it, its own component
-library and its own design, so the delivered application gets copied and rebuilt, and the copy then
-drifts away from what the cockpit expects. Writing down what a cockpit user interface has to do,
-precisely enough that one can be built without reading the React sources, is planned and does not
-exist yet. Until it does, the React application is the specification, and reading it is the way to
-build another one.
+    STATIC -- "the browser loads it from here" --> U
+    U -- "everything it knows" --> GUI
+    U -- "loads a part, through" --> PROXY
+    PROXY --> W
+    W -. "React components, inside your page" .-> U
+```
+
+The GUI API is everything it knows. There is no second source: no access to a workflow module's
+database, no business logic of its own, and no login page, because the cockpit authenticates every
+request and answers with a cookie. What a user may see is decided on the server, and what the server
+does not send does not exist for the browser. [Security](Security) is that half.
+
+The parts of a workflow module are loaded into its pages. A task opens a form, a case opens a status
+site, and the two lists ask each module for its columns and its cells.
+[User task forms and status sites](User-task-forms-and-status-sites) describes that contract from
+the module's side, and a user interface is the host of it.
+
+The cockpit application serves it. The built files go below `/static` or `/assets`, the only two
+prefixes a browser reaches without a login, and `application.spa-default-file` names the document
+which answers a deep link. [Building a custom Business Cockpit](Building-a-custom-Business-Cockpit)
+is the application around that.
+
+One more thing belongs here although it is not a boundary: whoever writes forms for a workflow
+module needs a workbench, and that is the dev shell rather than a running cockpit. See
+[Developing UI components locally](Developing-UI-components-locally).
+
+## The description it is built from
+
+Those three boundaries are written down, in enough detail to build a user interface without reading
+the React sources:
+[skills/business-cockpit-user-interface](https://github.com/vanillabp/business-cockpit/tree/main/skills/business-cockpit-user-interface),
+in this repository.
+
+It is written in the skill format, so an agent can load it, generate the user interface your
+organisation wants in your framework and your component library, and maintain it afterwards. A
+person reads it just as well. It covers the GUI API with its paging, sorting, filtering over
+reported business data and its update stream, the module federation contract, which types are the
+contract and which are convenience, the behaviour a user expects of a list, the dev shell, and the
+places where the obvious thing turns out to be the wrong thing.
+
+It lives in this repository, not in this wiki and not in
+[vanillabp/skills](https://github.com/vanillabp/skills) with the other skills, for one reason: it
+describes this repository's own interfaces. Next to the code, a change which makes it wrong shows up
+in the same pull request as the change itself. Anywhere else it would go stale on a schedule of its
+own, and nobody would notice until somebody built against it. Where the description and the code
+disagree, the code is right and the description is the defect.
+
+The skill named `business-cockpit` in [vanillabp/skills](https://github.com/vanillabp/skills) points
+here for everything about the user interface rather than repeating any of it.
+
+One note for now: the text is German until it has been reviewed, and it will be translated
+afterwards. Everything else, this wiki included, stays English.
+
+## What is still missing
+
+Two things, and both are worth knowing before you plan around them.
+
+The forms of the workflow modules are React, whichever framework you choose. They are published as
+React libraries, and nothing packages them as web components, whatever an older README may have
+said. So a user interface in another framework builds its own lists and its own pages, and it still
+brings React along and shares it, because that is what a loaded form runs in. Of the two values of
+`ui-uri-type` only `EXTERNAL` escapes this, and it escapes it by opening a window of its own.
+
+Nothing checks the description against a running cockpit. A test which drives a generated user
+interface against the GUI API is the only way to notice that the two have drifted apart, and it does
+not exist yet. Until it does, the description is kept honest by hand, and where nobody could say
+what the intended behaviour was it names the gap instead of inventing an answer.
