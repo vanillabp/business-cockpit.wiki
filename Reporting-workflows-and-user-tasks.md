@@ -13,6 +13,8 @@ work. Two annotations and one service are all there is.
    The `details` map, what belongs in it, and what a column does with it.
 1. [Organizing user tasks](#organizing-user-tasks)<br>
    Assignee, candidates, dates and notifications.
+1. [Who caused it: the initiator](#who-caused-it-the-initiator)<br>
+   The one field you have to answer, and the two ways of answering it.
 1. [Reporting a change from your own code](#reporting-a-change-from-your-own-code)<br>
    `BusinessCockpitService`, for everything the engine never hears about.
 1. [Reading back what was reported](#reading-back-what-was-reported)<br>
@@ -321,9 +323,10 @@ and opens your form, and your form decides whether they only read or may still c
 `dueDate` and `followUpDate` are the two dates the lists sort and filter by. Where they come from is
 a business question, and the aggregate usually holds the answer.
 
-`initiator` is who caused the task. The cockpit does not notify somebody about their own work, so
-setting it is what keeps a user from getting an e-mail about the task they just created. Only your
-workflow module knows who pressed the button, so only you can set it.
+`initiator` is who caused the task, and it is the one field you have to answer. The cockpit does not
+notify somebody about their own work, so setting it is also what keeps a user from getting an e-mail
+about the task they just created. [Who caused it](#who-caused-it-the-initiator) below is about that
+field alone.
 
 `notificationDelivery` decides whether the cockpit notifies at all. `USER_CONFIG` leaves it to each
 user's own notification settings and is the default. `FORCE` notifies whatever those settings say,
@@ -339,6 +342,78 @@ it as the shape of such an application rather than as code to copy;
 
 Which of them to reach for in which situation is not written down anywhere yet, and the patterns
 people have arrived at over the years live in their heads.
+
+## Who caused it: the initiator
+
+Every report names an initiator, on both details objects. It is the user who caused what is being
+reported: the person who pressed the button a case was started from, the person who assigned a task
+or took it for themselves. The cockpit shows it as a column a reader can sort and filter by. It also
+reads it to leave somebody out of a notification about their own work.
+
+Your workflow module is the only one who can answer it. No workflow system records that user.
+Camunda 8 names nobody, the Process-Engine-API names nobody, and Camunda 7 only knows the user of a
+process-instance creation where the application set an identity context of its own, which says
+nothing about who changed a task. VanillaBP cannot fill the gap either: a report is built at the
+moment of the event, and the security context of the request which caused it is gone by then. It is
+gone on a retry as well, so there is no later moment which knows more.
+
+So the user belongs in the workflow aggregate, written down while you still have it and read back in
+your details provider. A `ThreadLocal` does not reach this far, and a retry finds nothing in it
+either.
+
+One key says who answers, and it has no default. An application which reports to the cockpit and
+leaves it out does not start.
+
+```yaml
+vanillabp:
+  cockpit:
+    initiator-source: by-application
+```
+
+`by-application` means your provider sets it:
+
+```java
+@WorkflowDetailsProvider
+public WorkflowDetails rideDetails(
+        final Ride ride,
+        final PrefilledWorkflowDetails details) {
+    details.setInitiator(ride.getOrderedBy());
+    return details;
+}
+```
+
+A report which still names nobody after your provider ran fails, and it takes the engine's work with
+it, because the report is built in the transaction of the event. That weight is deliberate. A
+missing initiator is not a report which arrives late, it is a case which will never be able to say
+who started it: switch the field on a year later and the old cases stay empty for good.
+
+`system` means this workflow module knows no action a user causes, a nightly import for instance.
+Every report of it then names `system`, and nothing fails.
+
+For a single event no user caused, set the constant `Initiator.SYSTEM` instead of a user id. It is
+the second answer you are allowed to give, and it is also how you throw away a value Camunda 7
+prefilled: calling `setInitiator(null)` looks exactly like a provider which did nothing, so the
+cockpit cannot tell the two apart.
+
+A workflow module and a single workflow may differ from the application:
+
+| Key | What it is |
+|---|---|
+| `vanillabp.cockpit.initiator-source` | What holds for the whole application |
+| `vanillabp.workflow-modules.<moduleId>.cockpit.initiator-source` | What holds for one workflow module |
+| `vanillabp.workflow-modules.<moduleId>.workflows.<process>.cockpit.initiator-source` | What holds for one workflow of it |
+
+The most specific value wins, so a module which answers for itself can still hand one timer-started
+process over to the system. There is no level below a workflow: telling one task of a workflow apart
+from another is something your provider knows better than a configuration file.
+
+One case is exempt from all of this. Where the engine says nothing at all about a task or a case and
+the cockpit reports its end without details, no provider runs, and that one report carries `system`
+whatever the key says. An end has to be reported, and a configuration cannot answer for an event
+nobody was asked about.
+
+How an application carries the user from its own request into the aggregate is a pattern of its own,
+and a blueprint about organizing user tasks is being written for it.
 
 ## Reporting a change from your own code
 

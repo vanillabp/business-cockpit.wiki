@@ -164,6 +164,8 @@ does not use yet, so nothing binds those keys today and writing one ends the sta
 the transport, the template directory and the two switches, is written once at the top and exists
 nowhere else. There is no global default for what is per module: the modules answer at different
 addresses, so a value written once for all of them would promise something the cockpit cannot keep.
+`initiator-source` is the one key which stands at the top and still means something per module and
+per workflow, because who answers the initiator is a question about code and not about an address.
 
 A workflow module's own defaults file carries these keys as well, `<moduleId>.yaml` on the classpath
 root or below a directory of the module's name, below everything the application itself writes. That
@@ -184,6 +186,7 @@ the keys of both. These stand below `vanillabp.cockpit`.
 | `user-tasks-enabled` | `false` stops user tasks from being reported at all |
 | `workflow-list-enabled` | `false` stops workflows from being reported at all |
 | `template-loader-path` | The directory the title templates are loaded from, with `classpath:` or `file:` in front of it, described on [Templates](Templates) |
+| `initiator-source` | Who answers the initiator of a report: `by-application` or `system`. It has no default, and an application which reports to the cockpit and leaves it out does not start. [Who caused it](Reporting-workflows-and-user-tasks#who-caused-it-the-initiator) says what each value means |
 | `rest.base-url` | The address of the cockpit server's BPMS API, and with it the choice of REST |
 | `rest.authentication.basic` | `true` sends a basic authentication with every report |
 | `rest.authentication.username`, `rest.authentication.password` | The account it is sent with, which is the one the cockpit configured as `bpms-api.username` |
@@ -224,6 +227,7 @@ about.
 | `bpmn-description-language` | The language the names in the BPMN files are written in; mandatory without templates |
 | `group-hierarchy.<group>` | Which groups a group stands for, written as a list |
 | `template-path` | The segment this module contributes to the template lookup path |
+| `initiator-source` | Who answers this module's initiators, where it differs from the application |
 
 A gap is reported at startup, and every gap of the application is reported in one boot. A workflow
 module which writes none of these keys reports nothing to the cockpit, and the log says so while the
@@ -238,7 +242,7 @@ for a module written in another framework.
 
 ## What one workflow or one user task says for itself
 
-Three of the module's keys mean something for a single workflow as well, and one of them for a
+Four of the module's keys mean something for a single workflow as well, and one of them for a
 single user task. Both levels have a `cockpit` section of their own.
 
 ```yaml
@@ -269,6 +273,7 @@ vanillabp:
 | `workflows.<workflow>.cockpit.i18n-languages` | The languages this workflow's titles are reported in |
 | `workflows.<workflow>.cockpit.bpmn-description-language` | The language this workflow's BPMN names are written in |
 | `workflows.<workflow>.cockpit.template-path` | The segment this workflow contributes to the template lookup path |
+| `workflows.<workflow>.cockpit.initiator-source` | Who answers this workflow's initiators, where it differs from its module |
 | `workflows.<workflow>.user-tasks.<task>.cockpit.template-path` | The segment this user task contributes |
 
 The module still has to name `i18n-languages` and `bpmn-description-language`. A workflow which says
