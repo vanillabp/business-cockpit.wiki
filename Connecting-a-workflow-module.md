@@ -78,6 +78,7 @@ vanillabp:
           - en
           - de
         bpmn-description-language: en
+        initiator-source: by-application
 ```
 
 `workflow-module-uri` is the address the cockpit reaches your module at, both for the questions it
@@ -85,6 +86,13 @@ asks and for the forms it loads. `ui-uri-type` and `ui-uri-path` say how the for
 [User task forms and status sites](User-task-forms-and-status-sites) is about those two.
 `i18n-languages` names the languages your titles are reported in, and `bpmn-description-language`
 says which language the names in your BPMN files are written in.
+
+`initiator-source` has no default, and a reporting module without it does not start. Write
+`by-application` where your details providers set the initiator themselves, which is the usual
+case, and `system` where this module knows no action a user causes. Nobody can work out later who
+caused a case, so a case which ran without an initiator stays without one.
+[Reporting workflows and user tasks](Reporting-workflows-and-user-tasks) says where the value comes
+from and what happens when it is missing at runtime.
 
 A module whose user interface the cockpit cannot load writes `ui-uri-type: EXTERNAL` instead. Then
 `ui-uri-path` is the address of one of your own pages, and opening a task takes the user there in a
