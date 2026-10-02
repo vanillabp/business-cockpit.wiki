@@ -103,10 +103,22 @@ The live updates of the two lists:
 |---|---|---|
 | `business-cockpit.gui-sse.update-interval` | `500` | Milliseconds between two flushes to one browser |
 | `business-cockpit.gui-sse.max-items-per-update` | `100` | How many items one flush may carry |
+| `business-cockpit.gui-sse.collecting-interval` | `250` | Milliseconds between two looks at what has been collected |
 
-A third key of that group, `business-cockpit.gui-sse.collecting-interval`, is bound but does not
-reach the collector it is named after. The collector runs every 250 milliseconds whatever you write
-there.
+The collector looks at every browser once per `collecting-interval`. A browser gets a flush only if
+its last one is longer ago than the `update-interval`. The collecting interval is therefore the step
+width of the update interval. Set it above the update interval and every flush comes late.
+
+A follow-up date which has passed is a live update too, so the cockpit has to look for those dates:
+
+| Key | Default | What it is |
+|---|---|---|
+| `business-cockpit.follow-up.check-rate` | `PT1M` | How often the cockpit looks for follow-up dates which have passed |
+
+A task whose follow-up date passed within the last window is sent to the open browsers as a
+`FOLLOWUP` event. Every tick asks for the window since the tick before, so a longer rate means a
+later reminder and not a lost one. A restart opens a new window, so a date which passed while the
+cockpit was down is not reported.
 
 Notifications are off until an e-mail sender is configured:
 
