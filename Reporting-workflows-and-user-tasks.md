@@ -464,8 +464,17 @@ userTask.ifPresent(task -> sendReminder(
         ride.getEmailAddress(), task.getTitle(), task.getDueDate()));
 ```
 
-`getUserTask` answers straight away and reports nothing. It returns an empty `Optional` where the
-engine does not know that task any more.
+`getUserTask` answers straight away and reports nothing. An empty `Optional` means the engine said
+nothing about that task. It does not mean the task is over.
+
+Read it as "no details right now" and keep what you already had. The reason is that two of the three
+engines cannot promise more. Camunda 8 answers out of a searchable storage an exporter writes behind
+the engine, so a task created a moment ago is missing from the answer in the same way a task which
+ended is. The Process-Engine-API answers out of what the asking node was served. Camunda 7 asks its
+own engine inside your transaction, so there empty really is empty. A REST endpoint which turns the
+empty answer into a 404 says more than it was told, and the task it denies may be on somebody's
+screen in the Business Cockpit while it does so. The end of a task reaches the cockpit when the
+engine reports it, never because a read found nothing.
 
 Reading needs no transaction of your own, and it uses the one you are in where there is one. So the
 answer is built from the aggregate as your transaction sees it, the change you made a line earlier
