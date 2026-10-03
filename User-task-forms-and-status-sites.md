@@ -116,9 +116,18 @@ vanillabp:
         ui-uri-path: /remoteEntry.js
 ```
 
-`ui-uri-type` has a second value, `EXTERNAL`, for a module which keeps its own pages instead of
-handing a federated component over. The cockpit then opens the page rather than loading it, which
-the last section of this page is about.
+`ui-uri-type` is a string and the cockpit does not read it. It carries the value to the user
+interface, and that one decides what to do with it. The shipped user interface knows two values.
+`WEBPACK_MF_REACT` is the one above. `EXTERNAL` is for a module which keeps its own pages instead of
+handing a federated component over, and the last section of this page is about that.
+
+A value is still required. Write one even if your own user interface would manage without, because
+an entry which says nothing has to mean something the day a second value turns up, and nobody can
+decide that afterwards.
+
+`ui-uri-path` is a path and not an address. The cockpit hands it to the user interface the way you
+reported it. The user interface puts the proxy route of your module in front of it, which is why
+`publicPath` and this path agree on `/wm/<workflow-module-id>/`.
 
 ## The form of a user task
 
