@@ -7,7 +7,8 @@ report every gap in one start, each line naming the key which fills it, so the l
 reference rather than the first thing to read.
 
 1. [What the cockpit server needs](#what-the-cockpit-server-needs)<br>
-   The database, the name, and the account workflow modules report with.
+   The database and how it stores a key with a dot, the name, and the account workflow modules
+   report with.
 1. [Titles, live updates and e-mails](#titles-live-updates-and-e-mails)<br>
    What the user interface shows, how often it refreshes, and how a notification is sent.
 1. [Where a workflow module writes its keys](#where-a-workflow-module-writes-its-keys)<br>
@@ -53,6 +54,24 @@ writes neither can lose a report and says so on every start:
 
 What each value costs, and why a `?w=` in the connection string is not read, is
 [The write concern](Running-the-Business-Cockpit#the-write-concern).
+
+One more key decides what happens to a dot in the business data. A workflow module may report
+`details` with a key like `order.id`, and MongoDB reads a dot in a path as a step into a nested
+document. So by default such a report is not stored. Over REST it is answered with `422`, and the
+error in the log names the key and this property:
+
+| Key | Default | What it is |
+|---|---|---|
+| `business-cockpit.mongodb.map-key-dot-replacement` | unset | What the cockpit stores instead of each dot in a key of `details`, like `~`. It turns back into a dot when the record is read |
+
+Setting it has two costs:
+
+- Search and sorting see the stored form of the key. A column or a filter has to name it as
+  `details.order~id` for the replacement `~`. The path with the dot finds nothing.
+- The way back is not exact. A key which holds the replacement already comes back with a dot in
+  its place.
+
+A value which cannot work stops the start: an empty value, a dot, a `$` or the character NUL.
 
 A deployment also wants `spring.threads.virtual.enabled: true`. Nothing reports it as missing,
 because the application runs either way, and without it every open live-update stream and every
