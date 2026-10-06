@@ -15,7 +15,9 @@ provider, which the last section describes.
 1. [Who sees which workflow](#who-sees-which-workflow)<br>
    The rule the delivered workflow list applies, and what a detail view answers.
 1. [Who sees which user task](#who-sees-which-user-task)<br>
-   The three lists, the exclusion rule, and the one part which is not filtered yet.
+   The three lists, the exclusion rule, and what knowing an id buys.
+1. [Who gets which live update](#who-gets-which-live-update)<br>
+   Which browser hears about which change, and when new rights reach an open tab.
 1. [Putting an identity provider in front of it](#putting-an-identity-provider-in-front-of-it)<br>
    The bean to replace, and what has to stay.
 
@@ -222,8 +224,44 @@ and setting a follow-up date. A task the list would not show is reported as unkn
 answer an id that was never reported gets, and an action on such a task changes nothing. So the
 narrow list has the narrow task page, and knowing an id buys nobody anything.
 
-The live update stream is the part which is not filtered yet. Every logged-in browser receives it in
-full rather than cut down to what its user may see.
+## Who gets which live update
+
+Each open browser tab has its own live update stream. A change of a user task or a workflow reaches
+a stream only if it concerns the person the stream was opened for. The rule is the rule of the lists
+above. There is no second rule for the live updates.
+
+An event in the stream is a wake-up call. It names the kind of entity, its id and what happened to
+it, such as `INSERT` or `UPDATE`. It carries no title and no details. The browser answers it by
+loading its list again, and that answer is checked like any other list request.
+
+A stream gets a change in two cases:
+
+- One of its lists may show the entity. A stream starts with the widest view of its person: the main
+  task list, and the workflows addressed to them. Every list which answers that person adds its own
+  view. So a support team whose workflow list shows every case also hears about every case.
+- The browser shows the entity already. The cockpit remembers which ids it has sent to the lists of
+  a person. When a task is taken away from somebody, they may no longer see it, but their list still
+  shows it. The wake-up call names an id the browser already has, and the list loads without the
+  task. So the task leaves the list, and nothing new is told.
+
+When a task moves from one person to another, both learn about it. One list drops it, the other one
+shows it, and neither person has to reload the page.
+
+A change of no single entity reaches every stream. The ping which keeps a stream open is one of
+them.
+
+The cockpit remembers at most `business-cockpit.gui-sse.max-known-ids-per-stream` ids per stream,
+2,000 by default. A list request does not say which tab it comes from, so every tab of a person
+remembers the ids of all their lists. When a tab goes over the limit, it forgets the older ids and
+asks its lists to load again. A new stream asks its lists to load again as well, because it does
+not know yet what they show. Such a request is an event with the type `RELOAD` and an empty id.
+
+A stream ends when the login it was opened with expires. The browser then connects again, with the
+cookie it has at that moment, and the new stream gets the rights of that login. This is how a new
+group or a substitute reaches an open tab without a new login, as long as the
+`userDetailsProvider` resolves it. Until the stream ends, it keeps the rights it started with. The
+browser waits up to 15 seconds before it connects again, and the reload of the new stream catches
+up on what happened in between.
 
 ## Putting an identity provider in front of it
 

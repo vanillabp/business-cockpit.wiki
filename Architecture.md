@@ -298,7 +298,9 @@ waiting for MongoDB or for a workflow module behind the proxy costs almost nothi
 can be plain Java without giving up concurrency. The two parts which looked like arguments for
 staying reactive are not: the live updates are `SseEmitter` instances a scheduled collector writes
 to, and the proxy copies each exchange chunk by chunk rather than buffering it. Both cost one
-virtual thread while they are open.
+virtual thread while they are open. A second scheduled task decides which of those streams a change
+concerns. It reads the changed documents once and decides for every stream in memory, so the load on
+MongoDB does not grow with the number of open browser tabs.
 
 The delivered user interface is a React application. It uses the components of the NPM package
 `@vanillabp/bc-ui`, and a workflow module's own parts use `@vanillabp/bc-shared`, which both sides

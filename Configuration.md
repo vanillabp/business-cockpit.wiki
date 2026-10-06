@@ -123,10 +123,22 @@ The live updates of the two lists:
 | `business-cockpit.gui-sse.update-interval` | `500` | Milliseconds between two flushes to one browser |
 | `business-cockpit.gui-sse.max-items-per-update` | `100` | How many items one flush may carry |
 | `business-cockpit.gui-sse.collecting-interval` | `250` | Milliseconds between two looks at what has been collected |
+| `business-cockpit.gui-sse.filtering-interval` | `250` | Milliseconds between two decisions which browser a change concerns |
+| `business-cockpit.gui-sse.max-known-ids-per-stream` | `2000` | How many ids of tasks and workflows one browser tab is remembered to show |
 
 The collector looks at every browser once per `collecting-interval`. A browser gets a flush only if
 its last one is longer ago than the `update-interval`. The collecting interval is therefore the step
 width of the update interval. Set it above the update interval and every flush comes late.
+
+A change reaches only the browsers it concerns, and
+[Security](Security#who-gets-which-live-update) says which those are. The cockpit decides that once
+per `filtering-interval`, for all changes since the last time. It reads the changed tasks and
+workflows with one query and decides for every open tab in memory. Without a change it asks
+nothing. A longer interval saves a little work and makes every change arrive later.
+
+`max-known-ids-per-stream` limits what one tab costs on the server, about 125 bytes per id. A tab
+which goes over it loads its lists again. Set it to a positive number; any other value is replaced
+by the default, and the log says so at startup.
 
 A follow-up date which has passed is a live update too, so the cockpit has to look for those dates:
 
