@@ -289,6 +289,14 @@ The details of a user task also say who is meant to work on it and who hears abo
 take it. `excludedCandidateUsers` is who may not, whatever the other two say, and it is what four
 eyes are made of: the person who did the previous step is barred from the next one.
 
+These four are read once, when the cockpit stores the task for the first time. Your provider is
+still called for every later report, and setting the same values again does no harm, but a
+different value is not used. After that only the users of the cockpit change the task: taking it
+over makes somebody its assignee, and assigning it to somebody makes them a candidate. A later
+report never moves a task away from the person who has it. If the work has to go to other people,
+end the task and start a new one, for instance with a boundary event that leads back into the same
+user task. The new task gets the new values.
+
 `admittedUsers` is who may see the task without being asked to work on it. Anybody you put there
 reaches the task in the cockpit, whether or not they are a candidate and whatever their groups look
 like later on. The common use is reading back a case: keep in your aggregate who worked on which
@@ -308,7 +316,8 @@ public void approveDetails(
 }
 ```
 
-The list is read each time you report the task, and nothing is added behind your back. A task
+Unlike the four above, this list is read each time you report the task, and nothing is added
+behind your back. A task
 reported before you filled the list carries nobody until you report it again, which
 `aggregateChanged` below is for.
 

@@ -105,6 +105,15 @@ A task is read when the report is sent rather than when the event happened. The 
 candidates, the dates and the variables a `@TaskParam` parameter is bound from are read at that
 point, which is what makes the collapsing above possible.
 
+Who sees a user task is decided once. Version 1 took the assignee, the candidate groups and the
+excluded users from every update, and an update could give a task to somebody else. Now the report
+which creates the task in the cockpit sets the assignee, the candidates and the excluded users, and
+later reports do not change them. Only taking a task over and assigning it in the cockpit still
+change who has it. `admittedUsers` is read from every report, as before. If your workflow module
+handed tasks over by reporting them again, end the task and enter it again instead, for instance
+with a boundary event. See
+[Organizing user tasks](Reporting-workflows-and-user-tasks#organizing-user-tasks).
+
 Everything is validated while the application starts. Version 1 found a broken setting when the
 first event arrived. Now the log of the first boot is what you work from, and every gap of the
 application is named in one boot.
