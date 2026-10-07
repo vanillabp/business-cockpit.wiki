@@ -273,10 +273,6 @@ class of your own in there rather than a business object: what goes into the coc
 is searched and sorted, and dragging a whole aggregate along makes every report bigger and every
 change to the aggregate a change to the cockpit's data.
 
-For a business case you can also say what may be done with a key. `setDetailsCharacteristics` takes
-a map of `DetailCharacteristics`, which says per key whether it is sortable and whether it is
-filterable. Without it the value is shown and nothing more.
-
 `detailsFulltextSearch` is the other half of finding things. It is one string per task or case, and
 the cockpit's search box looks into it. Whatever a user would type to find this case belongs in
 there.
