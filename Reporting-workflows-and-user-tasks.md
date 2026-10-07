@@ -293,7 +293,8 @@ These four are read once, when the cockpit stores the task for the first time. Y
 still called for every later report, and setting the same values again does no harm, but a
 different value is not used. After that only the users of the cockpit change the task: taking it
 over makes somebody its assignee, and assigning it to somebody makes them a candidate. A later
-report never moves a task away from the person who has it. If the work has to go to other people,
+report never moves a task away from the person who has it. Only a task which names nobody, and is
+therefore shown to everybody, takes the names from the first later report which has some. If the work has to go to other people,
 end the task and start a new one, for instance with a boundary event that leads back into the same
 user task. The new task gets the new values.
 

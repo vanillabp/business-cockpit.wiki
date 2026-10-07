@@ -206,6 +206,8 @@ The assignee, the candidates and the excluded users are set by the report which 
 the cockpit. A later report does not change them. Only the cockpit itself changes the assignee and
 the candidate users afterwards, when somebody takes the task over or assigns it to somebody. So a
 task does not leave a user's list because the workflow module reported it again with other names.
+A task which names nobody at all is the exception. It is shown to everybody, so it takes the names
+from the first later report which has some.
 `admittedUsers` is different and is read from every report.
 
 `admittedUsers` is the one of those four which says nothing about working on the task. A workflow
