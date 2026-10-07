@@ -73,6 +73,21 @@ Setting it has two costs:
 
 A value which cannot work stops the start: an empty value, a dot, a `$` or the character NUL.
 
+The lists are sorted by the paths a user interface names, a column of business data like
+`details.customer.name` for example. Each new combination of paths gets an index in MongoDB, so
+sorting stays fast on a large collection. One key limits how many of these indexes the cockpit
+creates:
+
+| Key | Default | What it is |
+|---|---|---|
+| `business-cockpit.mongodb.sort-indexes-per-collection` | `30` | How many indexes for sorting the cockpit creates per collection at most, from 0 to 60 |
+
+Once the limit is reached, a new combination is sorted without an index of its own. The result is
+the same, it only takes longer on a large collection. The log says so once per combination and
+names the key. MongoDB takes 64 indexes per collection, so a higher limit has little room left.
+To free a place, drop a sort index nobody uses any more. Their names start with `_sort_`. A value
+which is no whole number from 0 to 60 stops the start.
+
 A deployment also wants `spring.threads.virtual.enabled: true`. Nothing reports it as missing,
 because the application runs either way, and without it every open live-update stream and every
 proxied request holds a platform thread.
