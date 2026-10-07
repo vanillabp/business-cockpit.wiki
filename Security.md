@@ -297,6 +297,10 @@ public SecurityFilterChain guiHttpSecurity(
     // Spring Boot registers it a second time outside the security filter chain
     final var jwtSecurityFilter = new PassiveJwtSecurityFilter(
             applicationProperties.getJwt(), jwtMapper);
+    // renews the cookie of a login which is in use; the update stream does not renew it
+    final var jwtRenewalFilter = new JwtRenewalFilter(
+            applicationProperties.getJwt(), jwtMapper,
+            WebSecurityConfiguration.updatesRequestMatcher);
 
     http
             .anonymous(AbstractHttpConfigurer::disable)
@@ -313,16 +317,19 @@ public SecurityFilterChain guiHttpSecurity(
             .oauth2Login(login -> login
                     .securityContextRepository(securityContextRepository))
             .logout(logout -> { /* whatever your environment needs */ })
-            .addFilterAfter(jwtSecurityFilter, BasicAuthenticationFilter.class);
+            .addFilterAfter(jwtSecurityFilter, BasicAuthenticationFilter.class)
+            .addFilterAfter(jwtRenewalFilter, PassiveJwtSecurityFilter.class);
 
     return http.build();
 
 }
 ```
 
-Three things have to stay. The five matchers stay permitted, because the application info, the
+Four things have to stay. The five matchers stay permitted, because the application info, the
 current user, the static files and the proxy path are asked for before anybody is logged in.
-`PassiveJwtSecurityFilter` stays, because it is what reads the cookie on every later request. And
+`PassiveJwtSecurityFilter` stays, because it is what reads the cookie on every later request.
+`JwtRenewalFilter` stays right behind it, because without it a login ends after
+`expires-duration` even while somebody works. And
 `JwtSecurityContextRepository` stays as the place the token is written, so the login you replaced
 still ends in the same cookie.
 
