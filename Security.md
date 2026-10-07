@@ -37,7 +37,7 @@ request.
 The identity provider is asked while a user logs in, not on every request after that. The groups
 it answers with travel in the token, and every later request reads them from there. A group
 somebody is given or loses in the identity provider therefore reaches the cockpit at that user's
-next login, and the life of the cookie described next is the longest that can take.
+next login, and the longest a login lasts, described next, is the longest that can take.
 
 That is what the delivered application does. `JwtUserDetailsProvider` is what its name says: it
 reads the user out of the token and asks nobody. An application of your own may answer differently,
@@ -51,9 +51,20 @@ customer projects: hold a resolved user for up to a day, empty the cache once a 
 hour, and keep a way to empty it by hand for the moment somebody's roles change and the change has
 to be seen now. None of this is in the cockpit, it belongs in the provider you write.
 
-The cookie is `bc` by default, `HttpOnly` always, and it lives twelve hours unless
-`business-cockpit.jwt.cookie.expires-duration` says otherwise. It outlives the browser window on
-purpose: a link from an e-mail or a bookmark opens without a second login. Set
+The cookie is `bc` by default, `HttpOnly` always, and the token in it lives twelve hours unless
+`business-cockpit.jwt.cookie.expires-duration` says otherwise. While the user works, the login is
+renewed: a request made when less than half of that time is left gets a new cookie, which lives the
+full twelve hours again. The new token carries the same user and the same groups as the old one.
+The update stream of an open tab does not count as work, so a tab nobody looks at is logged out
+after twelve hours.
+
+Renewal stops at `business-cockpit.jwt.cookie.max-login-duration`, seven days by default, counted
+from the login. After that the user logs in again, even in the middle of work. This limit is there so
+that a stolen cookie does not stay valid forever. Both values are ISO-8601 durations, and a value
+the cockpit cannot read stops the start.
+
+The cookie outlives the browser window on purpose: a link from an e-mail or a bookmark opens without
+a second login. Set
 `business-cockpit.jwt.cookie.secure` and `business-cockpit.jwt.cookie.same-site` for a deployment;
 neither has a default which would be right everywhere.
 
@@ -256,8 +267,9 @@ remembers the ids of all their lists. When a tab goes over the limit, it forgets
 asks its lists to load again. A new stream asks its lists to load again as well, because it does
 not know yet what they show. Such a request is an event with the type `RELOAD` and an empty id.
 
-A stream ends when the login it was opened with expires. The browser then connects again, with the
-cookie it has at that moment, and the new stream gets the rights of that login. This is how a new
+A stream ends when the token it was opened with expires. The browser then connects again, with the
+cookie it has at that moment, and the new stream gets the rights of that login. If the user has
+worked in the meantime, that cookie holds a renewed token and the new stream simply goes on. This is how a new
 group or a substitute reaches an open tab without a new login, as long as the
 `userDetailsProvider` resolves it. Until the stream ends, it keeps the rights it started with. The
 browser waits up to 15 seconds before it connects again, and the reload of the new stream catches

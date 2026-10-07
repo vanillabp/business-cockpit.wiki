@@ -111,7 +111,8 @@ The session cookie:
 | Key | Default | What it is |
 |---|---|---|
 | `business-cockpit.jwt.cookie.name` | `bc` | The cookie the token travels in |
-| `business-cockpit.jwt.cookie.expires-duration` | `PT12H` | How long a login lasts |
+| `business-cockpit.jwt.cookie.expires-duration` | `PT12H` | How long a login lasts without a request. A request in the second half renews it |
+| `business-cockpit.jwt.cookie.max-login-duration` | `P7D` | How long a login lasts at most, however often it is renewed |
 | `business-cockpit.jwt.cookie.secure` | `false` | Whether the cookie is sent over HTTPS only |
 | `business-cockpit.jwt.cookie.same-site` | none | The `SameSite` attribute |
 | `business-cockpit.jwt.cookie.domain`, `.path` | `/` for the path | Where the cookie is sent |
