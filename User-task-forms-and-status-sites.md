@@ -197,10 +197,10 @@ export const userTaskListColumns: ColumnsOfUserTaskFunction = userTask => [
 provider method have to agree on the key. `path` is also what the columns of different definitions
 are merged by, and what the cockpit sorts by on the server.
 
-The cockpit sorts by a path below `details.` only if each part of it holds letters, digits, `_` and
-`-`. So `details.order-id` is fine, while a key with a space or a `$` can be shown in a column but
-not sorted by. Give such a column `sortable: false`. The other paths a list can be sorted by are its
-own fields, like `title` or `dueDate`.
+The cockpit sorts and filters by a path below `details.` only if each part of it holds letters,
+digits, `_` and `-`. So `details.order-id` is fine, while a key with a space or a `$` can be shown in
+a column but not sorted or filtered by. Give such a column `sortable: false` and `filterable: false`.
+The other paths a list can be sorted and filtered by are its own fields, like `title` or `dueDate`.
 
 `title` is one text per language. `type` decides the rendering: `value`, `i18n` for a text which is
 itself a map of languages, `person`, `date`, `date-time` or `time`. `priority` orders the columns,
