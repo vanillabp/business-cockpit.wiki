@@ -23,7 +23,9 @@ application of your own is [Building a custom Business Cockpit](Building-a-custo
 
 The runnable jar is the artifact `io.vanillabp.businesscockpit:container`, from
 [Maven Central](https://central.sonatype.com/artifact/io.vanillabp.businesscockpit/container) or as
-a snapshot from GitHub Packages. Rename it to something short, `bc.jar` for instance.
+a snapshot from the snapshot repository of Maven Central,
+`https://central.sonatype.com/repository/maven-snapshots/`. Rename it to something short, `bc.jar`
+for instance.
 
 A MongoDB, described below.
 
