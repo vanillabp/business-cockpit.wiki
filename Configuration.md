@@ -202,6 +202,14 @@ in front of it.
 Notifications are also off per user until that user switches them on, and a user who never logged in
 is never notified, because the address comes from the record written at login.
 
+A user can switch notifications on for all workflows and make an exception for single workflows. A
+workflow there is a kind of business case: the workflow module and the BPMN process of the case. A
+user task of a process which the case started by a call activity counts for the case, because to the
+user it is one process, only split into several models. The cockpit takes the case from the workflow
+the task is filed under, so a called process which the workflow module reports as a case of its own
+gets an exception of its own. While the workflow of a task has not been reported yet, the task counts
+for its own process.
+
 ## Where a workflow module writes its keys
 
 Everything from here on is configured in the application running the workflows, not in the cockpit.
