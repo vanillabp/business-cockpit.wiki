@@ -1,5 +1,9 @@
-The cockpit ships with a user interface written in React. It is an example of a cockpit user
-interface and not the only one there can be, and for a first deployment it is usually enough. Change
+The cockpit comes with a user interface written in React. It is an example of a cockpit user
+interface and not the only one there can be, and for a first deployment it is usually enough.
+
+Since 0.9.0 the jars of the cockpit do not carry it any more. Its sources are still in the cockpit
+repository, under `business-cockpit/src/main/webapp`, and they move to a repository of their own.
+[Releases](Releases#up-to-090) says what that means for a derived cockpit. Change
 the theme and you have your colours and your fonts; that is one file.
 
 Beyond that there are two ways to go. You copy the React application and maintain the copy, or you

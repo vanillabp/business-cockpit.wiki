@@ -161,11 +161,13 @@ java -Dspring.profiles.active=local -jar bc.jar
 `local` is the default profile of the delivered application, so a start without any profile is the
 same start.
 
-The user interface is at [http://localhost:8080/](http://localhost:8080/) and asks for a user name
-and a password. Take `test` and `test`. Every user of the local directory has the password `test`,
-which is one of the reasons this profile is for a demo and not for a deployment.
-
+Up to 0.8.x the user interface is at [http://localhost:8080/](http://localhost:8080/) and asks
+for a user name and a password. Take `test` and `test`. Every user of the local directory has the
+password `test`, which is one of the reasons this profile is for a demo and not for a deployment.
 What you see then are two empty lists. Nothing has been reported yet.
+
+A jar of 0.9.0 or later has no user interface, see [Releases](Releases#up-to-090). Its APIs answer
+at the same address and take the same login.
 
 ## What the first start tells you
 

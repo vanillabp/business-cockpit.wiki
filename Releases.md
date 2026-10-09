@@ -82,13 +82,21 @@ cockpit adapter of its BPMS, in that BPMS' own repository.
 [Migrating from version 1](Migrating-from-version-1) is that step, and it happens together with the
 move from VanillaBP 1 to VanillaBP 2.
 
-For a derived cockpit there is one thing to do, and it can wait. `BusinessCockpitApplication` is
+For a derived cockpit there are two things. The first can wait. `BusinessCockpitApplication` is
 deprecated: the cockpit now arrives through auto-configuration, so there is nothing left to extend.
 The class is empty and stays until 1.0, so an application which still extends it compiles and
 behaves as before. Drop the `extends` and you are done, see
 [Building a custom Business Cockpit](Building-a-custom-Business-Cockpit#setting-the-application-up).
 The same page lists the four Spring annotations which the cockpit now switches on for your whole
 application from the auto-configuration, each of which says so in the log on every start.
+
+The second is the user interface. The jars of 0.9.0 carry none, neither
+`io.vanillabp.businesscockpit:business-cockpit` nor the runnable `container`, and no npm package of
+the cockpit is released with 0.9.0. The user interfaces move to repositories of their own. A derived
+cockpit which relied on the delivered interface serves none until then, and a path no API knows gets
+404. A cockpit which brings its own interface is not affected: its `index.html` at
+`classpath:/static/index.html`, or wherever `application.spa-default-file` points, is served as
+before.
 
 One configuration change in this release stops a cockpit from booting, and it is worth checking
 before you deploy. A template directory now says where it is, with `classpath:` or `file:` in front
