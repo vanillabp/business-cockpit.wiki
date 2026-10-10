@@ -1,8 +1,8 @@
-The cockpit comes with a user interface written in React. It is an example of a cockpit user
+The cockpit came with a user interface written in React. It is an example of a cockpit user
 interface and not the only one there can be, and for a first deployment it is usually enough.
 
-Since 0.9.0 the jars of the cockpit do not carry it any more. Its sources are still in the cockpit
-repository, under `business-cockpit/src/main/webapp`, and they move to a repository of their own.
+Since 0.9.0 the jars of the cockpit do not carry it any more, and its sources are gone from the
+cockpit repository. They are in its Git history, under `business-cockpit/src/main/webapp`.
 [Releases](Releases#up-to-090) says what that means for a derived cockpit. Change
 the theme and you have your colours and your fonts; that is one file.
 
@@ -51,7 +51,8 @@ file, so a different font is a different import there.
 
 ## The packages
 
-Four packages are published, and which one you need depends on which side you are on.
+Four packages were published, and which one you need depends on which side you are on. The versions
+on npmjs.com stay there, but the cockpit repository releases no new ones.
 
 | Package | Who uses it |
 |---|---|
@@ -65,7 +66,8 @@ whole cockpit in. [User task forms and status sites](User-task-forms-and-status-
 
 ## Copying the application
 
-The React application lives in the library's `src/main/webapp`. Copy it into your own application,
+The React application was the library's `src/main/webapp`. Take it from the Git history of the
+cockpit repository, copy it into your own application,
 change what you want, and let your build produce the static files your Spring Boot application
 serves.
 

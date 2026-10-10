@@ -7,6 +7,11 @@ ordinary way, so the dev server can swap them as you type. Behind it stands the 
 which answers the questions the cockpit would answer. Neither a cockpit nor a BPMS is running while
 you work.
 
+The dev shells for React, Angular and Vue are no longer in the cockpit repository. A dev shell has
+to fit the user interface it stands in for, so each one moves to the repository of that interface.
+The packages published so far stay on npmjs.com, and their sources are in the Git history of the
+cockpit repository. The dev shell simulator stays in the cockpit repository.
+
 1. [The webpack switch](#the-webpack-switch)<br>
    One condition deciding whether the build is a dev shell or a federated module.
 1. [React](#react)<br>
@@ -33,7 +38,8 @@ The production branch does two things more, which are easy to forget: it removes
 `HtmlWebpackPlugin` and `MiniCssExtractPlugin`, because a federated module is not a page of its own,
 and it adds `ModuleFederationPlugin`. The whole configuration is on
 [User task forms and status sites](User-task-forms-and-status-sites), and
-`development/simulator/src/main/webapp-react` of the cockpit repository is the worked example.
+`development/simulator/src/main/webapp-react` in the Git history of the cockpit repository is the
+worked example.
 
 ## React
 
@@ -88,7 +94,8 @@ bootstrapApplication(AppComponent, appConfig(
 
 Your components take their data as inputs, `@Input() userTask: BcUserTask` in the form and
 `@Input() workflow: BcWorkflow` on the page, and the shell resolves the object before it renders
-them. `development/simulator/src/main/webapp-angular` is the example.
+them. `development/simulator/src/main/webapp-angular` in the Git history of the cockpit repository
+is the example.
 
 One thing has to be said plainly. The dev shell works, and the cockpit cannot load the result of an
 Angular build. The cockpit loads a webpack module federation container, and an Angular build
@@ -96,11 +103,7 @@ produces something else, custom elements for instance. So an Angular workflow mo
 developed against the dev shell and cannot be shown inside the delivered cockpit today. If you are
 choosing a framework for a module which has to appear in the cockpit, choose React.
 
-Working on the Angular dev shell itself is more work than on the React one, because Angular
-libraries do not support `npm link`: every change has to be published to the local NPM registry and
-pulled into the application using it again.
-
-There is a Vue dev shell in the repository as well, `@vanillabp/bc-dev-shell-vue`, built on PrimeVue.
+There is a Vue dev shell as well, `@vanillabp/bc-dev-shell-vue`, built on PrimeVue.
 The same limitation applies to it.
 
 ## The dev shell simulator

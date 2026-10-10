@@ -47,7 +47,8 @@ cockpit falls back to its own defaults for what is missing.
 
 ## The build
 
-The delivered example is `development/simulator/src/main/webapp-react` of the cockpit repository. It
+The example is `development/simulator/src/main/webapp-react` in the Git history of the cockpit
+repository. It
 is a Create React App project with [craco](https://craco.js.org/) on top, and the whole switch
 between developing and shipping is one condition in `craco.config.js`:
 
