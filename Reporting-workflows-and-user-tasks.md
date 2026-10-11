@@ -156,6 +156,22 @@ is reported while your application starts rather than waiting for an event which
 That report is a warning and not the end of the start, because a version which is not deployed yet
 is what a rolling deployment looks like for a while.
 
+The version your application deployed while it starts is a different case. Say a user task has
+providers, and none of them covers the version the BPMS gave the model this start deployed. Then
+the start ends, the same as it does for a `@WorkflowTask` method. Without that, every report about
+the task would go out without its details, and nothing would tell you why. The message names the
+task, the version and every provider with its range, and it offers three fixes: widen a range, add
+a method for that version, or deploy the model the method was written for. The same holds for a
+process and its `@WorkflowDetailsProvider` methods. A task or a process with no provider at all is
+not asked about, because providers are optional.
+
+The version of a task provider is always the version of the BPMN model the task belongs to. For a
+task of a called process (a call activity) that is the called process, both at the start and at
+every event. A called process which runs on the aggregate of its caller (`secondaryBpmnProcesses`)
+gets no workflow report of its own, so the version of its model is never held against a
+`@WorkflowDetailsProvider`. Camunda 7 and Camunda 8 report the version they deployed, so the check
+runs there. The Process-Engine-API reports none, so it does not run there.
+
 What your own BPMS delivers as the version is written in its adapter wiki, for
 [Camunda 7](https://github.com/vanillabp/businesscockpit-camunda7-adapter/wiki#which-version-it-reports),
 [Camunda 8](https://github.com/vanillabp/businesscockpit-camunda8-adapter/wiki#which-version-of-your-model-a-report-is-about)
