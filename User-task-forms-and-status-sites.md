@@ -122,9 +122,9 @@ interface, and that one decides what to do with it. The shipped user interface k
 `WEBPACK_MF_REACT` is the one above. `EXTERNAL` is for a module which keeps its own pages instead of
 handing a federated component over, and the last section of this page is about that.
 
-A value is still required. Write one even if your own user interface would manage without, because
-an entry which says nothing has to mean something the day a second value turns up, and nobody can
-decide that afterwards.
+A value is still required. Write one even if your own user interface could do without it. The day
+a second value turns up, an empty entry would have to mean one of the two, and nobody can decide
+afterwards which one.
 
 `ui-uri-path` is a path and not an address. The cockpit hands it to the user interface the way you
 reported it. The user interface puts the proxy route of your module in front of it, which is why

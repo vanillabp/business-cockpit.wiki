@@ -143,8 +143,8 @@ The live updates of the two lists:
 | `business-cockpit.gui-sse.max-known-ids-per-stream` | `2000` | How many ids of tasks and workflows one browser tab is remembered to show |
 
 The collector looks at every browser once per `collecting-interval`. A browser gets a flush only if
-its last one is longer ago than the `update-interval`. The collecting interval is therefore the step
-width of the update interval. Set it above the update interval and every flush comes late.
+its last one is longer ago than the `update-interval`. So the update interval is only checked in steps
+of the collecting interval. Set it above the update interval and every flush comes late.
 
 A change reaches only the browsers it concerns, and
 [Security](Security#who-gets-which-live-update) says which those are. The cockpit decides that once
@@ -223,12 +223,12 @@ vanillabp.workflow-modules.<moduleId>.workflows.<workflow>.user-tasks.<task>.coc
 ```
 
 The most specific value wins per key. What a user task says beats what its workflow says, and what a
-workflow says beats what its workflow module says. That order is not the cockpit's own: VanillaBP
-walks the levels of every plug-in the same way, and the cockpit hands it these sections and keeps
-its own key names. The same walk knows a position per adapter at every level
-(`vanillabp.adapters.<id>.cockpit.<key>` and the same below a workflow module), which the cockpit
-does not use yet, so nothing binds those keys today and writing one ends the startup on Quarkus. What holds for the whole application, which is
-the transport, the template directory and the two switches, is written once at the top and exists
+workflow says beats what its workflow module says. That order is not the cockpit's own. VanillaBP
+walks the levels of every plug-in the same way. The cockpit hands it these sections and keeps its
+own key names. The same walk also knows a place per adapter at every level
+(`vanillabp.adapters.<id>.cockpit.<key>` and the same below a workflow module). The cockpit does not
+use it yet, so nothing binds those keys today, and on Quarkus writing one ends the startup. What
+holds for the whole application, which is the transport, the template directory and the two switches, is written once at the top and exists
 nowhere else. There is no global default for what is per module: the modules answer at different
 addresses, so a value written once for all of them would promise something the cockpit cannot keep.
 `initiator-source` is the one key which stands at the top and still means something per module and

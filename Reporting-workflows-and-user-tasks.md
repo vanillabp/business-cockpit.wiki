@@ -47,7 +47,7 @@ public class TaxiRide {
 The method is called every time the task changes. It runs at the moment of the event, in the
 transaction that event arrived in, so the aggregate it is handed is the case as the event left it.
 Where your own code reports a change through `BusinessCockpitService`, that is the case as you
-changed it, written or not.
+changed it, whether you saved it yet or not.
 
 It is called when the task ends too, with `COMPLETED` or `CANCELED`. That is what makes the list of
 finished work show the business data a case was finished with rather than whatever the last change
@@ -138,8 +138,8 @@ A version is the version of the process definition as the BPMS counts it, or a v
 into the model (`camunda:versionTag` in Camunda 7, `zeebe:versionTag` in Camunda 8). So a boundary
 is `3` or `release-2024` for one version, `1-3` or `v1.0..v2.0` for a range with both ends included,
 and `>3` or `<v2.0` for an open end. A range separates its ends by `-` or by `..`, and a boundary
-naming a tag which carries a `-` has to use `..`. That is the spelling `@WorkflowTask` uses and it
-means the same here, because both go through the same selection of VanillaBP.
+naming a tag which carries a `-` has to use `..`. `@WorkflowTask` uses the same spelling, and it
+means the same here, because VanillaBP picks the method the same way for both.
 
 So two methods may name the same task after all, as long as the versions they serve do not overlap.
 That is how one generation of your model gets a method of its own. Overlapping ones end the start of
@@ -149,15 +149,15 @@ A method which names no version does not take the range of its `@BpmnProcess`, a
 differs from a `@WorkflowTask` method. The range of the process says which generation of a model
 your workflow runs, and reporting to the cockpit is not running the workflow.
 
-What the BPMS reports decides how far this gets. Camunda 7 and Camunda 8 report the version of every
+How far this goes depends on what the BPMS reports. Camunda 7 and Camunda 8 report the version of every
 task. An engine behind the Process-Engine-API reports a version tag where it writes one and nothing
-otherwise. Where no version arrives, only the methods naming none run, and a method which names one
-is reported while your application starts rather than waiting for an event which never reaches it.
+otherwise. Where no version arrives, only the methods which name no version run. A method which names one
+is reported while your application starts, so you do not wait for an event which never reaches it.
 That report is a warning and not the end of the start, because a version which is not deployed yet
 is what a rolling deployment looks like for a while.
 
 The version your application deployed while it starts is a different case. Say a user task has
-providers, and none of them covers the version the BPMS gave the model this start deployed. Then
+providers, and none of them covers the version the BPMS gave to the model this start deployed. Then
 the start ends, the same as it does for a `@WorkflowTask` method. Without that, every report about
 the task would go out without its details, and nothing would tell you why. The message names the
 task, the version and every provider with its range, and it offers three fixes: widen a range, add
@@ -208,10 +208,10 @@ Your method is asked what the cockpit should show. It is not asked to change the
 does not save the aggregate after the method returned. This is on purpose, and it differs from a
 `@WorkflowTask` method, which is saved for.
 
-The reason is that the method is a question. A save belonging to the report would write the case
-although nobody asked for it, and where the event came from a remote engine that write lands beside
-the writes of your application and one of the two reads a version conflict for no reason anybody
-asked for.
+The reason is that the method answers a question. A save as part of the report would write the
+case although nobody asked for that. Where the event came from a remote engine, that write lands
+beside the writes of your application, and one of the two gets a version conflict for no good
+reason.
 
 So change nothing here. If you do want to change something, save it through your own persistence:
 
@@ -230,9 +230,9 @@ One thing to know before you rely on it either way: whether an unsaved change su
 persistence, not up to VanillaBP. JPA writes what changed on a managed object when the transaction
 commits, asked for or not. VanillaBP stops saving for you, it cannot stop your persistence from
 writing. So a change you make here and do not save is still your change, with whatever your
-persistence does about it. Whichever way you write here, give the aggregate a version attribute: an
+persistence does about it. Whichever way you write here, give the aggregate a version attribute. An
 event of a remote engine is reported in a transaction of its own, so a write of yours and a write of
-the report can meet, and without the attribute the later of the two wins in silence.
+the report can meet. Without the attribute, the later of the two silently wins.
 [Architecture](Architecture) says what happens with one.
 
 ## Describing a business case
@@ -255,7 +255,7 @@ public WorkflowDetails rideDetails(
 ```
 
 It may ask for the workflow aggregate and for `PrefilledWorkflowDetails`, and for nothing else. That
-is less than a user task method may ask for, and it follows from where the method stands. A user
+is less than a user task method may ask for, and there is a reason for it. A user
 task method is asked about one task and sees the whole context of that task, so a task variable, the
 lifecycle event and the multi-instance element it runs for make sense there. This method is asked
 about the case. There is no task to take a variable from, no lifecycle event of the kind a task has,
@@ -310,8 +310,8 @@ still called for every later report, and setting the same values again does no h
 different value is not used. After that only the users of the cockpit change the task: taking it
 over makes somebody its assignee, and assigning it to somebody makes them a candidate. A later
 report never moves a task away from the person who has it. Only a task which names nobody, and is
-therefore shown to everybody, takes the names from the first later report which has some. If the work has to go to other people,
-end the task and start a new one, for instance with a boundary event that leads back into the same
+therefore shown to everybody, takes the names from the first later report which has some. If the
+work has to go to other people, end the task and start a new one, for instance with a boundary event that leads back into the same
 user task. The new task gets the new values.
 
 `admittedUsers` is who may see the task without being asked to work on it. Anybody you put there
@@ -373,8 +373,8 @@ or took it for themselves. The cockpit shows it as a column a reader can sort an
 reads it to leave somebody out of a notification about their own work.
 
 Your workflow module is the only one who can answer it. No workflow system records that user.
-Camunda 8 names nobody, the Process-Engine-API names nobody, and Camunda 7 only knows the user of a
-process-instance creation where the application set an identity context of its own, which says
+Camunda 8 names nobody, the Process-Engine-API names nobody, and Camunda 7 knows the user who created a
+process instance, but only where the application set an identity context of its own. That says
 nothing about who changed a task. VanillaBP cannot fill the gap either: a report is built at the
 moment of the event, and the security context of the request which caused it is gone by then. It is
 gone on a retry as well, so there is no later moment which knows more.
@@ -405,17 +405,17 @@ public WorkflowDetails rideDetails(
 ```
 
 A report which still names nobody after your provider ran fails, and it takes the engine's work with
-it, because the report is built in the transaction of the event. That weight is deliberate. A
-missing initiator is not a report which arrives late, it is a case which will never be able to say
-who started it: switch the field on a year later and the old cases stay empty for good.
+it, because the report is built in the transaction of the event. This is on purpose. A
+missing initiator is not a report which arrives late. It is a case which can never say who started
+it. Switch the field on a year later, and the old cases stay empty for good.
 
 `system` means this workflow module knows no action a user causes, a nightly import for instance.
 Every report of it then names `system`, and nothing fails.
 
 For a single event no user caused, set the constant `Initiator.SYSTEM` instead of a user id. It is
-the second answer you are allowed to give, and it is also how you throw away a value Camunda 7
-prefilled: calling `setInitiator(null)` looks exactly like a provider which did nothing, so the
-cockpit cannot tell the two apart.
+the second answer you are allowed to give. It is also how you drop a value Camunda 7 prefilled.
+Calling `setInitiator(null)` looks exactly like a provider which did nothing, and the cockpit cannot
+tell the two apart.
 
 A workflow module and a single workflow may differ from the application:
 
@@ -490,12 +490,12 @@ userTask.ifPresent(task -> sendReminder(
 nothing about that task. It does not mean the task is over.
 
 Read it as "no details right now" and keep what you already had. The reason is that two of the three
-engines cannot promise more. Camunda 8 answers out of a searchable storage an exporter writes behind
+engines cannot promise more. Camunda 8 answers from a search store which an exporter fills after
 the engine, so a task created a moment ago is missing from the answer in the same way a task which
 ended is. The Process-Engine-API answers out of what the asking node was served. Camunda 7 asks its
 own engine inside your transaction, so there empty really is empty. A REST endpoint which turns the
-empty answer into a 404 says more than it was told, and the task it denies may be on somebody's
-screen in the Business Cockpit while it does so. The end of a task reaches the cockpit when the
+empty answer into a 404 claims more than it knows. The task it denies may be on somebody's screen
+in the Business Cockpit at that very moment. The end of a task reaches the cockpit when the
 engine reports it, never because a read found nothing.
 
 Reading needs no transaction of your own, and it uses the one you are in where there is one. So the

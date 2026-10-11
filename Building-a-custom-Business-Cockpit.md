@@ -171,6 +171,6 @@ One default goes unreported, because the application runs either way. Set
 stream and every proxied request holds a platform thread.
 
 The write concern comes out of that same file, so write `mongodb.write-concern: majority` yourself
-as well. A cockpit which writes nothing there is told a write is stored once the primary has it,
+as well. If you write nothing there, the cockpit counts a write as stored once the primary has it,
 and it warns about that on every start. [The write concern](Running-the-Business-Cockpit#the-write-concern)
 says what that can cost you.

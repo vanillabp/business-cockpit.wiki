@@ -82,7 +82,7 @@ fewer change events than MongoDB does.
 
 A write concern says when MongoDB counts a write as stored. The cockpit answers the BPMS adapter
 that a report arrived as soon as the write came back, and the adapter never sends that report again.
-A write which a failover of the primary takes back is therefore a user task which nobody ever sees.
+So when a failover of the primary takes a write back, nobody ever sees that user task.
 
 Write `majority`:
 
@@ -94,14 +94,14 @@ mongodb:
 
 A write which a majority of the replica set has stays there when the primary steps down, whatever
 the size of the set is. The journal flag asks each acknowledging node to have the write on disk
-before it answers, which is only needed where the replica set runs with
+before it answers. That is only needed where the replica set runs with
 `writeConcernMajorityJournalDefault: false`. The delivered application sets both, because the
 journal setting belongs to the database and the cockpit does not want to depend on it.
 
 Write the value here and not into `spring.mongodb.uri`. The cockpit reads the result of every write,
-because that is how it notices that somebody changed the same document first, and a write read that
-way never carries the write concern of the connection. So a `?w=majority` in the connection string
-is understood by the driver and thrown away afterwards, and the start says so where it finds one.
+because that is how it notices that somebody changed the same document first. A write whose result
+is read that way never carries the write concern of the connection. So the driver understands a
+`?w=majority` in the connection string and then throws it away. The start says so when it finds one.
 
 The cockpit says on every start what it is really writing with. What each value costs:
 
@@ -126,12 +126,12 @@ gone and nobody notices, because the BPMS adapter was told it arrived.
 
 ### The write concern on Cosmos DB
 
-Cosmos DB speaks the MongoDB protocol and is not a replica set. How durable a write is comes from
-the consistency level of the account rather than from the write concern the driver sends, so the
-table above describes a server such an installation does not have. Read the consistency level of
+Cosmos DB speaks the MongoDB protocol and is not a replica set. How durable a write is depends on
+the consistency level of the account, not on the write concern the driver sends. So the table above
+describes a server such an installation does not have. Read the consistency level of
 your account to learn which write concerns are honoured and what a journal flag means there.
 
-Two things hold on Cosmos DB all the same. `0` ends the start, because the cockpit needs the result
+Two things still hold on Cosmos DB. `0` ends the start, because the cockpit needs the result
 of its writes and that is decided in the driver and not in the server. And `majority` is the value
 to write, because it is the one the cockpit does not warn about.
 

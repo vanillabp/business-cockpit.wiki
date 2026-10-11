@@ -37,7 +37,7 @@ request.
 The identity provider is asked while a user logs in, not on every request after that. The groups
 it answers with travel in the token, and every later request reads them from there. A group
 somebody is given or loses in the identity provider therefore reaches the cockpit at that user's
-next login, and the longest a login lasts, described next, is the longest that can take.
+next login. So it takes at most as long as a login lasts, which the next paragraphs describe.
 
 That is what the delivered application does. `JwtUserDetailsProvider` is what its name says: it
 reads the user out of the token and asks nobody. An application of your own may answer differently,
@@ -266,8 +266,8 @@ A stream gets a change in two cases:
 When a task moves from one person to another, both learn about it. One list drops it, the other one
 shows it, and neither person has to reload the page.
 
-A change of no single entity reaches every stream. The ping which keeps a stream open is one of
-them.
+A change which is about no single entity reaches every stream. The ping which keeps a stream open
+is one of these.
 
 The cockpit remembers at most `business-cockpit.gui-sse.max-known-ids-per-stream` ids per stream,
 2,000 by default. A list request does not say which tab it comes from, so every tab of a person
@@ -277,8 +277,8 @@ not know yet what they show. Such a request is an event with the type `RELOAD` a
 
 A stream ends when the token it was opened with expires. The browser then connects again, with the
 cookie it has at that moment, and the new stream gets the rights of that login. If the user has
-worked in the meantime, that cookie holds a renewed token and the new stream simply goes on. This is how a new
-group or a substitute reaches an open tab without a new login, as long as the
+worked in the meantime, that cookie holds a renewed token and the new stream simply goes on. This
+is how a new group or a substitute reaches an open tab without a new login, as long as the
 `userDetailsProvider` resolves it. Until the stream ends, it keeps the rights it started with. The
 browser waits up to 15 seconds before it connects again, and the reload of the new stream catches
 up on what happened in between.

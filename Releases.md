@@ -94,9 +94,9 @@ The second is the user interface. The jars of 0.9.0 carry none, neither
 `io.vanillabp.businesscockpit:business-cockpit` nor the runnable `container`, and no npm package of
 the cockpit is released with 0.9.0. The cockpit repository holds no user interface any more, and
 the sources of the old one are in its Git history. A derived cockpit which relied on the delivered
-interface serves none, and a path no API knows gets 404. A cockpit which brings its own interface is not affected: its `index.html` at
-`classpath:/static/index.html`, or wherever `application.spa-default-file` points, is served as
-before.
+interface now serves none, and a path no API knows gets 404. A cockpit which brings its own
+interface is not affected. Its `index.html` at `classpath:/static/index.html`, or wherever
+`application.spa-default-file` points, is served as before.
 
 One configuration change in this release stops a cockpit from booting, and it is worth checking
 before you deploy. A template directory now says where it is, with `classpath:` or `file:` in front

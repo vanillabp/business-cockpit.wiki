@@ -114,7 +114,7 @@ does not send does not exist for the browser. [Security](Security) is that half.
 The parts of a workflow module are loaded into its pages. A task opens a form, a case opens a status
 site, and the two lists ask each module for its columns and its cells.
 [User task forms and status sites](User-task-forms-and-status-sites) describes that contract from
-the module's side, and a user interface is the host of it.
+the module's side. The user interface is the host of that contract.
 
 The cockpit application serves it. The built files go below `/static` or `/assets`, the only two
 prefixes a browser reaches without a login, and `application.spa-default-file` names the document
@@ -134,10 +134,14 @@ in this repository.
 
 It is written in the skill format, so an agent can load it, generate the user interface your
 organisation wants in your framework and your component library, and maintain it afterwards. A
-person reads it just as well. It covers the GUI API with its paging, sorting, filtering over
-reported business data and its update stream, the module federation contract, which types are the
-contract and which are convenience, the behaviour a user expects of a list, the dev shell, and the
-places where the obvious thing turns out to be the wrong thing.
+person reads it just as well. It covers:
+
+- the GUI API, with paging, sorting, filtering by reported business data, and the update stream
+- the module federation contract
+- which types are the contract and which are only a convenience
+- the behaviour a user expects of a list
+- the dev shell
+- the places where the obvious thing turns out to be the wrong thing
 
 It lives in this repository, not in this wiki and not in
 [vanillabp/skills](https://github.com/vanillabp/skills) with the other skills, for one reason: it
@@ -159,12 +163,12 @@ Two things, and both are worth knowing before you plan around them.
 The forms of the workflow modules are React, whichever framework you choose. They are published as
 React libraries, and nothing packages them as web components, whatever an older README may have
 said. So a user interface in another framework builds its own lists and its own pages, and it still
-brings React along and shares it, because that is what a loaded form runs in. Of the two values of
-`ui-uri-type` the shipped user interface knows, only `EXTERNAL` escapes this, and it escapes it by
-opening a window of its own. The cockpit itself reads neither value, so a user interface of your own
+brings React along and shares it, because that is what a loaded form runs in. The shipped user interface knows
+two values of `ui-uri-type`. Only `EXTERNAL` gets around React, because it opens a window of its
+own. The cockpit itself reads neither value, so a user interface of your own
 may agree on a third one with the modules it loads.
 
 Nothing checks the description against a running cockpit. A test which drives a generated user
 interface against the GUI API is the only way to notice that the two have drifted apart, and it does
-not exist yet. Until it does, the description is kept honest by hand, and where nobody could say
-what the intended behaviour was it names the gap instead of inventing an answer.
+not exist yet. Until it does, the description is kept right by hand. Where nobody could say what
+the intended behaviour was, it names the gap and does not invent an answer.

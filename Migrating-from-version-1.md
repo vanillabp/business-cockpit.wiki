@@ -31,9 +31,9 @@ Your configuration. The keys are the ones version 1 read, in the places version 
 `vanillabp.cockpit` for the whole application, `vanillabp.workflow-modules.<id>.cockpit` for a
 workflow module, and the workflow and user task levels below it. A list stays a list and the group
 hierarchy stays a map of lists. An application upgrades by changing a dependency, and what the
-cockpit adapter has become inside is nothing it has to know about. Two keys are the exception. One
-value is read more strictly than before, `template-loader-path`, and one key is new and mandatory,
-`initiator-source`. Both are under what behaves differently.
+cockpit adapter has become inside is nothing it has to know about. Two keys are the exception:
+`template-loader-path` is read more strictly than before, and `initiator-source` is new and
+mandatory. Both are described under what behaves differently.
 
 Your cockpit server. The REST and Kafka interfaces a workflow module reports on keep their OpenAPI
 contracts, so a cockpit and a workflow module of different versions still understand each other.
@@ -136,10 +136,10 @@ Every report names an initiator, and one new key says who answers it. In version
 optional and most applications left it empty. Write
 `vanillabp.cockpit.initiator-source: by-application` where your details providers set the initiator,
 or `system` where a workflow module knows no action a user causes. The key has no default, so an
-application without it does not start, and under `by-application` a report which names nobody fails
-and takes the engine's work with it. Old cases keep what they have: nobody can work out later who
-started a case which ran without an initiator, which is the whole reason this is asked once instead
-of being switched on quietly. The entry `Every report names an initiator, and one new key says who
+application without it does not start. Under `by-application`, a report which names nobody fails,
+and the engine's work fails with it. Old cases keep what they have. Nobody can work out later who
+started a case which ran without an initiator. That is why you are asked once, instead of the field
+being switched on quietly. The entry `Every report names an initiator, and one new key says who
 answers it` in [UPGRADE.md](https://github.com/vanillabp/business-cockpit/blob/main/UPGRADE.md) is
 the short version, and [Who caused it](Reporting-workflows-and-user-tasks#who-caused-it-the-initiator)
 is the long one.

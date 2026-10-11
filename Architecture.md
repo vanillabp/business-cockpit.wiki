@@ -170,24 +170,24 @@ The steps in words:
 
 What the report says is what was true at step 2. The assignee, the candidates, the dates, the
 business key and the version of the deployed process come from the event itself, and your details
-provider reads the workflow aggregate as the transaction of that event sees it. A workflow service
-which changed its case and reports the change in the same method is reported with what it wrote. So
-the cockpit shows the state of the event and not the state of some later moment, and that holds when
-the cockpit server is down for an hour and the entries pile up.
+provider reads the workflow aggregate as the transaction of that event sees it. If a workflow service
+changes its case and reports the change in the same method, the report holds what it wrote. So the
+cockpit shows the state at the event, not the state of some later moment. That stays true when the
+cockpit server is down for an hour and the entries pile up.
 
-The entry itself stays a row of identifiers. The report is kept beside it by VanillaBP and is handed
-back when the entry goes out, so the 2048 characters an outbox entry holds for its arguments are not
-what a report has to fit in. A report of a user task written as JSON is about a kilobyte, and a
+The entry itself stays a row of identifiers. VanillaBP keeps the report beside it and hands it back
+when the entry goes out. So a report does not have to fit into the 2048 characters an outbox entry
+holds for its arguments. A report of a user task written as JSON is about a kilobyte, and a
 megabyte is the limit.
 
 An end is built the same way. A task which is over, whether somebody completed it or the process
 withdrew it, goes through the same steps as a change, and so does a case which reached its end. Your
 details provider runs, with `COMPLETED` or `CANCELED` in hand, and the report carries the same
-fields. That is what lets the list of finished work show the business data a case was finished with
-instead of whatever the last change happened to say.
+fields. So the list of finished work shows the business data a case had when it ended, not whatever the
+last change happened to say.
 
-Where the BPMS says nothing about the task or the case, what happens depends on what was being
-reported. A report about work which is still running is dropped and the log says so. An end is sent
+Sometimes the BPMS says nothing about the task or the case. What happens then depends on what was
+being reported. A report about work which is still running is dropped and the log says so. An end is sent
 anyway, with its identifiers and without business data, because a completion which never arrives
 leaves a task the cockpit shows as open forever. The cockpit keeps what it already stored about that
 task, so the list falls back to the data of the last change rather than losing it.
@@ -197,18 +197,18 @@ where it is, so it is repeated until it gets through. And a burst of changes to 
 arrives as one report, because a second report about one task takes the place of the one which is
 still waiting. The one which is left is the youngest of them.
 
-A details provider which writes the case is worth a thought, and the answer depends on where the
-event came from. Your provider reads the aggregate in the transaction of the event, and that
-transaction writes back what the provider changed. Where the event reaches you inside your own
-transaction, which is an embedded engine and every report you make through `BusinessCockpitService`,
-that write is your own and there is no second writer at all.
+Think twice before a details provider writes the case. What happens depends on where the event
+came from. Your provider reads the aggregate in the transaction of the event, and that transaction
+writes back what the provider changed. With an embedded engine, and with every report you make
+through `BusinessCockpitService`, the event reaches you inside your own transaction. Then that write
+is your own, and there is no second writer at all.
 
 Where the event arrives on a worker thread of a remote engine, the adapter opens a transaction for
 the report, because there is none to join. A provider which writes the case then writes it beside
-your own code, and a change made in between is written over without a word, unless the aggregate
-carries a version attribute. With one, the later of the two writers reads a conflict instead: where
-the report is the later one it is repeated, and where your own transaction is the later one it reads
-the conflict and repeats.
+your own code. A change made in between is silently written over, unless the aggregate has a version
+attribute. With one, the later of the two writers gets a version conflict instead. If the report is
+the later one, it is repeated. If your own transaction is the later one, it gets the conflict and
+repeats.
 
 Nothing tells you at startup that the attribute is missing. The cockpit tells VanillaBP that its details
 providers only read, so VanillaBP saves nothing after them and warns about nothing. A provider
@@ -221,10 +221,9 @@ shows the ways out next to the other pairs of writers which meet this way.
 
 The same provider runs when your own code reads a task through
 `BusinessCockpitService.getUserTask`, and there the bill goes to the reader. That read works in the
-transaction the caller is in, so a change the provider makes is left for the caller to commit. A
-read of your own can therefore end in a version conflict where a report of a remote engine wrote the
-same case, which [When a read fails on a version conflict](#when-a-read-fails-on-a-version-conflict)
-is about.
+transaction the caller is in, so a change the provider makes is left for the caller to commit. So a
+read of your own can end in a version conflict when a report of a remote engine wrote the same case.
+[When a read fails on a version conflict](#when-a-read-fails-on-a-version-conflict) is about that.
 
 The order is the third thing, and it comes from the outbox rather than from step 3. The outbox promises
 no order. Entries are dispatched in parallel, and an entry whose send failed comes back after the
