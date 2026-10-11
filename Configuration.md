@@ -227,7 +227,9 @@ workflow says beats what its workflow module says. That order is not the cockpit
 walks the levels of every plug-in the same way. The cockpit hands it these sections and keeps its
 own key names. The same walk also knows a place per adapter at every level
 (`vanillabp.adapters.<id>.cockpit.<key>` and the same below a workflow module). The cockpit does not
-use it yet, so nothing binds those keys today, and on Quarkus writing one ends the startup. What
+use it yet, so nothing binds those keys today. On Quarkus no configuration mapping declares them, and
+a key below `vanillabp` which no mapping declares ends the startup. Spring Boot does not check for
+unknown keys, so there such a key is ignored without a word. What
 holds for the whole application, which is the transport, the template directory and the two switches, is written once at the top and exists
 nowhere else. There is no global default for what is per module: the modules answer at different
 addresses, so a value written once for all of them would promise something the cockpit cannot keep.
