@@ -290,7 +290,7 @@ about.
 | Key | What it is |
 |---|---|
 | `workflow-module-uri` | Where the module answers the cockpit, and where the proxy forwards to |
-| `ui-uri-type` | `WEBPACK_MF_REACT` for forms the cockpit loads into its own screens, `EXTERNAL` for pages of your own |
+| `ui-uri-type` | Which kind of user interface the module brings, a name agreed with your cockpit user interface |
 | `ui-uri-path` | Where the module's user interface is served from, `/remoteEntry.js` for a federated module and the address of a page for an external one |
 | `i18n-languages` | The languages titles are reported in, written as a list |
 | `bpmn-description-language` | The language the names in the BPMN files are written in; mandatory without templates |
@@ -302,10 +302,13 @@ A gap is reported at startup, and every gap of the application is reported in on
 module which writes none of these keys reports nothing to the cockpit, and the log says so while the
 application starts.
 
-`WEBPACK_MF_REACT` means the cockpit loads your forms and shows them inside its own screens.
-`EXTERNAL` means it opens your page in a window of its own and leaves the rest to you, which is the
-way for a system the cockpit cannot load anything from. A details provider may replace the path per
-task or per case, so that the user lands where that one task is handled.
+VanillaBP passes `ui-uri-type` on and knows no names for it. Which names there are is agreed between
+your workflow modules and your cockpit user interface, and it is written down with that user
+interface. Whether a page is loaded or opened is decided by `ui-uri-path`. A path which starts with
+`http://` or `https://` is an address of your own and is opened as it is, which is the way for a
+system the cockpit cannot load anything from. Every other path is loaded from the workflow module
+through the proxy. A details provider may replace the path per task or per case, so that the user
+lands where that one task is handled.
 [User task forms and status sites](User-task-forms-and-status-sites) says what each of the two means
 for a module written in another framework.
 

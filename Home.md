@@ -30,8 +30,8 @@ The cockpit shows two lists, and both of them are filled by what the workflow mo
 The list of user tasks holds what the logged-in user may work on: the tasks assigned to them, the
 tasks their groups are candidates for, and the tasks nobody said anything about. Opening a task
 loads the form from the workflow module which owns it. A task which points at another application
-carries the type `EXTERNAL` instead, and opening it takes the user to that application, in a window
-of its own. Saving and completing the form is the workflow module's own business, and the cockpit
+carries the whole address of a page in that application instead, and opening it takes the user
+there, in a window of its own. Saving and completing the form is the workflow module's own business, and the cockpit
 hears about the result the same way it hears about everything else, as a report.
 
 The list of business cases holds the workflows a user may see. Opening one loads a status site from

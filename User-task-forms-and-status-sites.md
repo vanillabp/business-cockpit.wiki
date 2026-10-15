@@ -118,9 +118,11 @@ vanillabp:
 ```
 
 `ui-uri-type` is a string and the cockpit does not read it. It carries the value to the user
-interface, and that one decides what to do with it. The shipped user interface knows two values.
-`WEBPACK_MF_REACT` is the one above. `EXTERNAL` is for a module which keeps its own pages instead of
-handing a federated component over, and the last section of this page is about that.
+interface, and that one decides what to do with it. VanillaBP knows no names for it. Which names
+there are is agreed between your workflow modules and your cockpit user interface.
+`WEBPACK_MF_REACT` above was the value of the user interface which came with the cockpit up to 0.8.
+A module which keeps its own pages instead of handing a federated component over reports an address
+in `ui-uri-path`, and the last section of this page is about that.
 
 A value is still required. Write one even if your own user interface could do without it. The day
 a second value turns up, an empty entry would have to mean one of the two, and nobody can decide
@@ -266,6 +268,9 @@ vanillabp:
         ui-uri-type: EXTERNAL
         ui-uri-path: https://tickets.example.com/open
 ```
+
+The path starts with `https://`, so the user interface opens it as it is and puts no proxy route in
+front of it. `EXTERNAL` is only a name here. Write the one your cockpit user interface agreed on.
 
 Clicking a task opens that address in a window of its own, and clicking the same task again brings
 the window that is already open to the front. One address serves every task here, so the user

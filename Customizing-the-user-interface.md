@@ -163,10 +163,10 @@ Two things, and both are worth knowing before you plan around them.
 The forms of the workflow modules are React, whichever framework you choose. They are published as
 React libraries, and nothing packages them as web components, whatever an older README may have
 said. So a user interface in another framework builds its own lists and its own pages, and it still
-brings React along and shares it, because that is what a loaded form runs in. The shipped user interface knows
-two values of `ui-uri-type`. Only `EXTERNAL` gets around React, because it opens a window of its
-own. The cockpit itself reads neither value, so a user interface of your own
-may agree on a third one with the modules it loads.
+brings React along and shares it, because that is what a loaded form runs in. Only a module whose
+`ui-uri-path` is a whole address, starting with `http://` or `https://`, gets around React, because
+it is opened in a window of its own. The cockpit reads no value of `ui-uri-type`, so a user
+interface of your own agrees on the names with the modules it loads.
 
 Nothing checks the description against a running cockpit. A test which drives a generated user
 interface against the GUI API is the only way to notice that the two have drifted apart, and it does

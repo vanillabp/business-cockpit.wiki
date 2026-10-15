@@ -105,9 +105,9 @@ Not every system which offers work has a form the cockpit could load. A ticket s
 archive has its own pages, and nobody is going to rebuild them. What the cockpit can still do is put
 their work into the same list as everything else.
 
-A workflow module for such a system sets `ui-uri-type` to `EXTERNAL`. Its `ui-uri-path` is then not
-a file the browser loads but the address of a page, and clicking the task opens that page in a
-window of its own. Clicking the same task again brings that window to the front.
+A workflow module for such a system reports the whole address of a page as its `ui-uri-path`,
+starting with `http://` or `https://`. That is not a file the browser loads, and clicking the task
+opens that page in a window of its own. Clicking the same task again brings that window to the front.
 
 Where the address comes from is up to the module. The configured path is the same for every task,
 which is enough when the other application has one page to start from. A details provider may set an

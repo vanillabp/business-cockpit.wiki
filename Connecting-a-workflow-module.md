@@ -94,9 +94,10 @@ caused a case, so a case which ran without an initiator stays without one.
 [Reporting workflows and user tasks](Reporting-workflows-and-user-tasks) says where the value comes
 from and what happens when it is missing at runtime.
 
-A module whose user interface the cockpit cannot load writes `ui-uri-type: EXTERNAL` instead. Then
-`ui-uri-path` is the address of one of your own pages, and opening a task takes the user there in a
-window of its own. Your details provider may hand out an address per task, so that the user lands on
+A module whose user interface the cockpit cannot load writes the whole address of one of its own
+pages as `ui-uri-path` instead, starting with `http://` or `https://`. Such an address is opened as
+it is, and opening a task takes the user there in a window of its own. `ui-uri-type` then carries
+the name your cockpit user interface agreed on for such modules. Your details provider may hand out an address per task, so that the user lands on
 the very ticket the task is about.
 
 A gap here ends the boot with a message naming the key which fills it, and every gap of the
