@@ -245,6 +245,12 @@ of the tree. On Quarkus that binding is also what lets the application start: a 
 `vanillabp` which nothing declares ends the build there, so a misspelled key is named, together with
 the key it was nearest to or with what became of it. Spring Boot ignores such a key.
 
+On Spring Boot your IDE knows these keys. The jar of the cockpit adapter describes every key below
+`vanillabp.cockpit`, with its default and what it does, so the IDE offers it in `application.yaml`.
+A key of version 1 which this version does not read is marked as removed, with the reason. The keys
+below a workflow module are named in the description of `vanillabp.workflow-modules`. Whether the IDE
+also offers them below a module id it does not know yet was not tried in an IDE.
+
 ## Where the reports go
 
 Exactly one transport is configured. Neither of them, or both, ends the boot with a message naming
