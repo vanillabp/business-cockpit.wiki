@@ -111,8 +111,9 @@ cockpit is only the place it is shown in.
 Each page assumes the pages above it and nothing below it, so reading in this order never leaves a
 term unexplained.
 
-Three more wikis sit next to this one, one per BPMS. They describe what the cockpit's own half for
+Four more wikis sit next to this one, one per BPMS. They describe what the cockpit's own half for
 that engine does, and they assume you have read the pages here:
 [Camunda 7](https://github.com/vanillabp/businesscockpit-camunda7-adapter/wiki),
-[Camunda 8](https://github.com/vanillabp/businesscockpit-camunda8-adapter/wiki) and the
+[Camunda 8](https://github.com/vanillabp/businesscockpit-camunda8-adapter/wiki),
+[Operaton](https://github.com/vanillabp/businesscockpit-operaton-adapter/wiki) and the
 [Process-Engine-API](https://github.com/vanillabp/businesscockpit-process-engine-api-adapter/wiki).
