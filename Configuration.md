@@ -251,6 +251,11 @@ A key of version 1 which this version does not read is marked as removed, with t
 below a workflow module are named in the description of `vanillabp.workflow-modules`. Whether the IDE
 also offers them below a module id it does not know yet was not tried in an IDE.
 
+Which file IntelliJ IDEA completes the keys of VanillaBP in, and what to do where it does not, is
+described in the platform wiki, for
+[Spring Boot](https://github.com/vanillabp/adapter-platform-integration/wiki/Spring-Boot-integration#what-your-ide-completes)
+and for [Quarkus](https://github.com/vanillabp/adapter-platform-integration/wiki/Quarkus-integration#what-your-ide-completes).
+
 ## Where the reports go
 
 Exactly one transport is configured. Neither of them, or both, ends the boot with a message naming
