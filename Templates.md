@@ -62,9 +62,9 @@ BPMN name, and the two search texts simply stay empty.
 Three directories are tried, most specific first, and the first file found wins:
 
 ```
-<module>/<workflow>/<task>/task-title.ftl
-<module>/<workflow>/task-title.ftl
-<module>/task-title.ftl
+<workflow-module-id>/<bpmn-process-id>/<task-definition>/task-title.ftl
+<workflow-module-id>/<bpmn-process-id>/task-title.ftl
+<workflow-module-id>/task-title.ftl
 ```
 
 Each of the three segments is the id of that level: the workflow module id, the BPMN process id, the

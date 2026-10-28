@@ -422,8 +422,8 @@ A workflow module and a single workflow may differ from the application:
 | Key | What it is |
 |---|---|
 | `vanillabp.cockpit.initiator-source` | What holds for the whole application |
-| `vanillabp.workflow-modules.<moduleId>.cockpit.initiator-source` | What holds for one workflow module |
-| `vanillabp.workflow-modules.<moduleId>.workflows.<process>.cockpit.initiator-source` | What holds for one workflow of it |
+| `vanillabp.workflow-modules.<workflow-module-id>.cockpit.initiator-source` | What holds for one workflow module |
+| `vanillabp.workflow-modules.<workflow-module-id>.workflows.<bpmn-process-id>.cockpit.initiator-source` | What holds for one workflow of it |
 
 The most specific value wins, so a module which answers for itself can still hand one timer-started
 process over to the system. There is no level below a workflow: telling one task of a workflow apart

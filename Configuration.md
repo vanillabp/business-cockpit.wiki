@@ -217,16 +217,16 @@ The keys are the ones version 1 read, in the places version 1 read them:
 
 ```
 vanillabp.cockpit.<key>
-vanillabp.workflow-modules.<moduleId>.cockpit.<key>
-vanillabp.workflow-modules.<moduleId>.workflows.<workflow>.cockpit.<key>
-vanillabp.workflow-modules.<moduleId>.workflows.<workflow>.user-tasks.<task>.cockpit.<key>
+vanillabp.workflow-modules.<workflow-module-id>.cockpit.<key>
+vanillabp.workflow-modules.<workflow-module-id>.workflows.<bpmn-process-id>.cockpit.<key>
+vanillabp.workflow-modules.<workflow-module-id>.workflows.<bpmn-process-id>.user-tasks.<task-definition>.cockpit.<key>
 ```
 
 The most specific value wins per key. What a user task says beats what its workflow says, and what a
 workflow says beats what its workflow module says. That order is not the cockpit's own. VanillaBP
 walks the levels of every plug-in the same way. The cockpit hands it these sections and keeps its
 own key names. The same walk also knows a place per adapter at every level
-(`vanillabp.adapters.<id>.cockpit.<key>` and the same below a workflow module). The cockpit does not
+(`vanillabp.adapters.<adapter-id>.cockpit.<key>` and the same below a workflow module). The cockpit does not
 use it yet, so nothing binds those keys today. On Quarkus no configuration mapping declares them, and
 a key below `vanillabp` which no mapping declares ends the startup. Spring Boot does not check for
 unknown keys, so there such a key is ignored without a word. What
@@ -236,7 +236,7 @@ addresses, so a value written once for all of them would promise something the c
 `initiator-source` is the one key which stands at the top and still means something per module and
 per workflow, because who answers the initiator is a question about code and not about an address.
 
-A workflow module's own defaults file carries these keys as well, `<moduleId>.yaml` on the classpath
+A workflow module's own defaults file carries these keys as well, `<workflow-module-id>.yaml` on the classpath
 root or below a directory of the module's name, below everything the application itself writes. That
 is how a module ships a template path only it knows about.
 
@@ -295,7 +295,7 @@ There is no key switching a request log on. The REST client logs through SLF4J, 
 
 ## What a workflow module tells the cockpit
 
-These stand below `vanillabp.workflow-modules.<moduleId>.cockpit`, because that is what they are
+These stand below `vanillabp.workflow-modules.<workflow-module-id>.cockpit`, because that is what they are
 about.
 
 | Key | What it is |
@@ -353,14 +353,14 @@ vanillabp:
 
 | Key | What it is |
 |---|---|
-| `workflows.<workflow>.cockpit.i18n-languages` | The languages this workflow's titles are reported in |
-| `workflows.<workflow>.cockpit.bpmn-description-language` | The language this workflow's BPMN names are written in |
-| `workflows.<workflow>.cockpit.template-path` | The segment this workflow contributes to the template lookup path |
-| `workflows.<workflow>.cockpit.initiator-source` | Who answers this workflow's initiators, where it differs from its module |
-| `workflows.<workflow>.user-tasks.<task>.cockpit.template-path` | The segment this user task contributes |
+| `workflows.<bpmn-process-id>.cockpit.i18n-languages` | The languages this workflow's titles are reported in |
+| `workflows.<bpmn-process-id>.cockpit.bpmn-description-language` | The language this workflow's BPMN names are written in |
+| `workflows.<bpmn-process-id>.cockpit.template-path` | The segment this workflow contributes to the template lookup path |
+| `workflows.<bpmn-process-id>.cockpit.initiator-source` | Who answers this workflow's initiators, where it differs from its module |
+| `workflows.<bpmn-process-id>.user-tasks.<task-definition>.cockpit.template-path` | The segment this user task contributes |
 
 The module still has to name `i18n-languages` and `bpmn-description-language`. A workflow which says
 nothing is a workflow reported the way its module is.
 
-What your engine adds to this, and what it reads out of `vanillabp.adapters.<id>.*`, is on the
+What your engine adds to this, and what it reads out of `vanillabp.adapters.<adapter-id>.*`, is on the
 `Configuration` page of that BPMS' own wiki.

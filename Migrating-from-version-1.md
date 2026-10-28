@@ -28,7 +28,7 @@ prefilled details objects and `BusinessCockpitService` are what they were. A met
 against version 1 compiles against version 2.
 
 Your configuration. The keys are the ones version 1 read, in the places version 1 read them:
-`vanillabp.cockpit` for the whole application, `vanillabp.workflow-modules.<id>.cockpit` for a
+`vanillabp.cockpit` for the whole application, `vanillabp.workflow-modules.<workflow-module-id>.cockpit` for a
 workflow module, and the workflow and user task levels below it. A list stays a list and the group
 hierarchy stays a map of lists. An application upgrades by changing a dependency, and what the
 cockpit adapter has become inside is nothing it has to know about. Two keys are the exception:
