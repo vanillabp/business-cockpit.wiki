@@ -244,6 +244,10 @@ and setting a follow-up date. A task the list would not show is reported as unkn
 answer an id that was never reported gets, and an action on such a task changes nothing. So the
 narrow list has the narrow task page, and knowing an id buys nobody anything.
 
+Counting follows the same rule. `POST /usertask/count` on each of the three base paths counts what
+the list on that base path would show, and `POST /workflow/count` counts what the workflow list
+shows. A count never includes a task or a case the user may not see.
+
 A task which has ended is documentation of how it was completed. Claiming it, giving it back,
 assigning it and unassigning it are refused with 409, and so is a list of ids which holds such a
 task among the ones the user may see. Nothing is written then, not even for the open tasks of that
