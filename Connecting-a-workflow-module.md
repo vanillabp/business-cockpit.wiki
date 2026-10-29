@@ -40,6 +40,7 @@ uses are on the classpath without a second dependency.
 |---|---|---|
 | Camunda 7 | `businesscockpit-camunda7-adapter-spring-boot` | `businesscockpit-camunda7-adapter-quarkus` |
 | Camunda 8 | `businesscockpit-camunda8-adapter-spring-boot` | `businesscockpit-camunda8-adapter-quarkus` |
+| CIB seven | `businesscockpit-cibseven-adapter-spring-boot` | `businesscockpit-cibseven-adapter-quarkus` |
 | Operaton | `businesscockpit-operaton-adapter-spring-boot` | `businesscockpit-operaton-adapter-quarkus` |
 | Process-Engine-API | `businesscockpit-process-engine-api-adapter-spring-boot` | `businesscockpit-process-engine-api-adapter-quarkus` |
 
@@ -47,6 +48,7 @@ All of them are published under the group `io.vanillabp.businesscockpit`. Which 
 what the half for your engine does with your models, is in that adapter's own wiki:
 [Camunda 7](https://github.com/vanillabp/businesscockpit-camunda7-adapter/wiki),
 [Camunda 8](https://github.com/vanillabp/businesscockpit-camunda8-adapter/wiki),
+[CIB seven](https://github.com/vanillabp/businesscockpit-cibseven-adapter/wiki),
 [Operaton](https://github.com/vanillabp/businesscockpit-operaton-adapter/wiki),
 [Process-Engine-API](https://github.com/vanillabp/businesscockpit-process-engine-api-adapter/wiki).
 The Camunda 8 adapter is published once per Camunda 8 minor, so its version carries the line it was

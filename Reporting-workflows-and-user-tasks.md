@@ -169,12 +169,13 @@ The version of a task provider is always the version of the BPMN model the task 
 task of a called process (a call activity) that is the called process, both at the start and at
 every event. A called process which runs on the aggregate of its caller (`secondaryBpmnProcesses`)
 gets no workflow report of its own, so the version of its model is never held against a
-`@WorkflowDetailsProvider`. Camunda 7, Camunda 8 and Operaton report the version they deployed, so
-the check runs there. The Process-Engine-API reports none, so it does not run there.
+`@WorkflowDetailsProvider`. Camunda 7, Camunda 8, CIB seven and Operaton report the version they
+deployed, so the check runs there. The Process-Engine-API reports none, so it does not run there.
 
 What your own BPMS delivers as the version is written in its adapter wiki, for
 [Camunda 7](https://github.com/vanillabp/businesscockpit-camunda7-adapter/wiki#which-version-it-reports),
 [Camunda 8](https://github.com/vanillabp/businesscockpit-camunda8-adapter/wiki#which-version-of-your-model-a-report-is-about),
+[CIB seven](https://github.com/vanillabp/businesscockpit-cibseven-adapter/wiki#which-version-it-reports),
 [Operaton](https://github.com/vanillabp/businesscockpit-operaton-adapter/wiki#which-version-it-reports)
 and the
 [Process-Engine-API](https://github.com/vanillabp/businesscockpit-process-engine-api-adapter/wiki#which-version-this-engine-reports-and-what-a-details-provider-may-do-with-it).
