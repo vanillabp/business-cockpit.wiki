@@ -191,8 +191,9 @@ and a missing value counts as `true`, the answer follows the same rule as the ma
 assigned to me, me as a candidate, one of my groups as a candidate, admitting me, or addressed to
 nobody, and no task which excludes me without admitting me. Sent as `false` that filter is left out
 and the tasks of the case come back whoever they address. Whether the ones which have already ended
-are among them is a third question, answered by `mode` in the request body: `OpenTasks` leaves them
-out, any other value keeps them.
+are among them is a third question, answered by `mode` in the request body, the same way as for
+the main task list. `All` keeps them, `ClosedTasksOnly` shows only them, and the three open modes
+leave them out. A request without `mode` gets `OpenTasksWithFollowUp`, so the ended tasks stay out.
 
 ## Who sees which user task
 
