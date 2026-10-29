@@ -244,6 +244,12 @@ and setting a follow-up date. A task the list would not show is reported as unkn
 answer an id that was never reported gets, and an action on such a task changes nothing. So the
 narrow list has the narrow task page, and knowing an id buys nobody anything.
 
+A task which has ended is documentation of how it was completed. Claiming it, giving it back,
+assigning it and unassigning it are refused with 409, and so is a list of ids which holds such a
+task among the ones the user may see. Nothing is written then, not even for the open tasks of that
+list. Marking as read still works, because it only changes how the list shows the row. The 404 comes
+first: a task the user may not see gets 404, whether it ended or not.
+
 ## Who gets which live update
 
 Each open browser tab has its own live update stream. A change of a user task or a workflow reaches
