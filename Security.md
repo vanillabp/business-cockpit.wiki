@@ -363,6 +363,12 @@ current user, the static files and the proxy path are asked for before anybody i
 `JwtSecurityContextRepository` stays as the place the token is written, so the login ends in the
 cookie the rest of the cockpit reads.
 
+Take the matchers of `WebSecurityConfiguration` as they are, and do not widen one. The matcher of
+the current user takes `/gui/api/v1/app/current-user` and nothing below it. Below it are the
+settings of the user, and they need a login. A chain which opens
+`/gui/api/v1/app/current-user/**` lets a request without a login through to the controller, and
+only the controller still stops it.
+
 The chain has no `securityMatcher`, so it takes every request no other chain takes. That is on
 purpose. A request which no chain takes is not checked at all.
 

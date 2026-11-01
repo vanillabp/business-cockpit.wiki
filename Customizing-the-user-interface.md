@@ -111,6 +111,16 @@ database, no business logic of its own, and no login page, because the cockpit a
 request and answers with a cookie. What a user may see is decided on the server, and what the server
 does not send does not exist for the browser. [Security](Security) is that half.
 
+The settings of a user live at the cockpit too, and not in the browser. The filter picked last, the
+columns of a list, the language, a "don't ask again": each one is a JSON value under a key of its
+own, at `/gui/api/v1/app/current-user/settings/{key}`. `GET` reads it and answers 404 if there is
+none. `PUT` writes it, with the value as the body. `DELETE` removes it. A key holds letters,
+digits, `-`, `_` and `:`, at most 200 of them, and an object inside a value may have no key with a
+dot or a leading `$`. So the user finds the settings again in every browser, and two tabs which
+write different keys keep both. A second open tab does not hear about a change. It reads the
+setting again when it starts. The dev shell has no such paths, so a user interface there keeps its
+settings in memory. Do not use `localStorage` for them.
+
 The parts of a workflow module are loaded into its pages. A task opens a form, a case opens a status
 site, and the two lists ask each module for its columns and its cells.
 [User task forms and status sites](User-task-forms-and-status-sites) describes that contract from
