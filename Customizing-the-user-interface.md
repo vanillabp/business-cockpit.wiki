@@ -118,7 +118,7 @@ the module's side. The user interface is the host of that contract.
 
 The cockpit application serves it. The built files go below `/static` or `/assets`, the only two
 prefixes a browser reaches without a login, and `application.spa-default-file` names the document
-which answers a deep link. [Building a custom Business Cockpit](Building-a-custom-Business-Cockpit)
+which answers a deep link. The library has no value for that key, so your application writes it. [Building a custom Business Cockpit](Building-a-custom-Business-Cockpit)
 is the application around that.
 
 One more thing belongs here although it is not a boundary: whoever writes forms for a workflow

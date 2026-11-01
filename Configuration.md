@@ -118,8 +118,12 @@ What the user interface shows about the application itself:
 | `business-cockpit.application-version` | none | The version shown in the user interface |
 | `business-cockpit.build-timestamp` | none | The build time shown next to it |
 | `business-cockpit.application-uri` | none | Where this cockpit is reachable. A notification builds its link back from it |
-| `business-cockpit.default-locale` | `de` | The language a user without one of their own gets |
+| `business-cockpit.default-locale` | none, `en` in the delivered application | The language of a mail to a user without one of their own. Without it the mail uses the template without a language in its name |
 | `business-cockpit.additional-properties.<name>` | none | Anything else your own user interface wants to read at startup |
+| `application.spa-default-file` | none, `classpath:/static/index.html` in the delivered application | The document a deep link into the user interface is answered with. Without it every path no API knows gets 404 |
+
+The library has no value for the last two. Your application writes them, and the log warns on
+every start while one is missing: the language only while e-mail notifications are switched on.
 
 The session cookie:
 

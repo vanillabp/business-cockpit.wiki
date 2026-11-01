@@ -95,8 +95,9 @@ The second is the user interface. The jars of 0.9.0 carry none, neither
 the cockpit is released with 0.9.0. The cockpit repository holds no user interface any more, and
 the sources of the old one are in its Git history. A derived cockpit which relied on the delivered
 interface now serves none, and a path no API knows gets 404. A cockpit which brings its own
-interface is not affected. Its `index.html` at `classpath:/static/index.html`, or wherever
-`application.spa-default-file` points, is served as before.
+interface names its `index.html` with `application.spa-default-file`, and it is served as before.
+The library has no value for that key any more. The same goes for `business-cockpit.default-locale`,
+which was German. The delivered application sets English.
 
 The third is the login. The library brings none any more: the chains `guiHttpSecurity` and
 `bpmsApiHttpSecurity`, the demo users with the password `test` and the bean `userDetailsProvider`

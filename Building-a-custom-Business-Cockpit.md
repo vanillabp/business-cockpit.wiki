@@ -197,6 +197,8 @@ Everything `container` adds to the library, and whether your application needs i
 | The chain `bpmsApiHttpSecurity` with HTTP basic and its one user | `security/BpmsApiSecurityConfiguration` | Writes its own |
 | Who may fetch `/assets/**` and `/static/**` without a login | in `guiHttpSecurity` | Decides in its own chain. The paths are constants of the library |
 | The `application*.yaml` files: write concern, virtual threads, static files, compression, the realm `BPMS-API`, the demo profile | `src/main/resources/config` | Writes its own, see the next section |
+| The document a deep link gets, `application.spa-default-file: classpath:/static/index.html` | `application.yaml` | Writes it if it has a user interface. Without it an unknown path gets 404 |
+| The language of a mail to a user without one of their own, `business-cockpit.default-locale: en` | `application.yaml` | Writes it if it sends mails. Without it the template without a language in its name is used |
 
 What the library keeps, because every cockpit needs it the same way: the login token with its cookie
 and its renewal, the paths every chain leaves open, the authority the BPMS API asks for, the four
