@@ -82,7 +82,7 @@ cockpit adapter of its BPMS, in that BPMS' own repository.
 [Migrating from version 1](Migrating-from-version-1) is that step, and it happens together with the
 move from VanillaBP 1 to VanillaBP 2.
 
-For a derived cockpit there are two things. The first can wait. `BusinessCockpitApplication` is
+For a derived cockpit there are three things. The first can wait. `BusinessCockpitApplication` is
 deprecated: the cockpit now arrives through auto-configuration, so there is nothing left to extend.
 The class is empty and stays until 1.0, so an application which still extends it compiles and
 behaves as before. Drop the `extends` and you are done, see
@@ -97,6 +97,13 @@ the sources of the old one are in its Git history. A derived cockpit which relie
 interface now serves none, and a path no API knows gets 404. A cockpit which brings its own
 interface is not affected. Its `index.html` at `classpath:/static/index.html`, or wherever
 `application.spa-default-file` points, is served as before.
+
+The third is the login. The library brings none any more: the chains `guiHttpSecurity` and
+`bpmsApiHttpSecurity`, the demo users with the password `test` and the bean `userDetailsProvider`
+moved into `container`. A derived cockpit which relied on them writes these beans itself.
+[Building a custom Business Cockpit](Building-a-custom-Business-Cockpit#the-beans-nobody-else-can-write-for-you)
+says what happens without them, and [Security](Security#putting-an-identity-provider-in-front-of-it)
+shows them.
 
 One configuration change in this release stops a cockpit from booting, and it is worth checking
 before you deploy. A template directory now says where it is, with `classpath:` or `file:` in front

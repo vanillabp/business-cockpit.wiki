@@ -2,9 +2,10 @@ The cockpit and the workflow modules are separate applications, and the user sho
 that. One login, one address in the browser, and every part knows who is looking at it. This page
 says how that works and what each part decides.
 
-The delivered application asks for a user name and a password and takes its users from a directory
-it fetches at startup. That is a demo. A deployment replaces one bean and points it at an identity
-provider, which the last section describes.
+The library brings no login. The application writes it, in two security chains. The delivered
+application `container` asks for a user name and a password and takes its users from a directory it
+fetches at startup. That is a demo. A deployment writes its chain with an identity provider, which
+the last section describes.
 
 1. [Logging in and the token](#logging-in-and-the-token)<br>
    What the cockpit issues, what is in it, and how long it lasts.
@@ -19,12 +20,13 @@ provider, which the last section describes.
 1. [Who gets which live update](#who-gets-which-live-update)<br>
    Which browser hears about which change, and when new rights reach an open tab.
 1. [Putting an identity provider in front of it](#putting-an-identity-provider-in-front-of-it)<br>
-   The bean to replace, and what has to stay.
+   The two beans to write, and what has to stay in them.
 
 ## Logging in and the token
 
-There is no login page of the cockpit's own. Any request to the user interface's API asks for HTTP
-basic authentication, and the answer carries a cookie the browser sends from then on. The cookie
+There is no login page of the cockpit's own. In the delivered application, any request to the user
+interface's API asks for HTTP basic authentication, and the answer carries a cookie the browser
+sends from then on. Every login of an application ends in this cookie. The cookie
 holds a JWT, signed with HMAC-SHA256 and the key `business-cockpit.jwt.hmacSHA256-base64`.
 
 The token says who the user is and which groups they are in. It does not carry fine-grained
@@ -39,9 +41,10 @@ it answers with travel in the token, and every later request reads them from the
 somebody is given or loses in the identity provider therefore reaches the cockpit at that user's
 next login. So it takes at most as long as a login lasts, which the next paragraphs describe.
 
-That is what the delivered application does. `JwtUserDetailsProvider` is what its name says: it
-reads the user out of the token and asks nobody. An application of your own may answer differently,
-because the bean is replaceable: give it a `userDetailsProvider` bean of your own and it decides
+That is what the delivered application does. Its bean `userDetailsProvider` is a
+`JwtUserDetailsProvider`, which is what its name says: it reads the user out of the token and asks
+nobody. Every application writes this bean, because the library brings none, and most of them write
+the same one. An application of your own may answer differently: its `userDetailsProvider` decides
 what a request knows about the person making it. That is the place to reach an identity manager
 directly, when roles have to be current rather than as old as the login.
 
@@ -301,12 +304,16 @@ it is meant for a demo. Everything else is in place already: the cockpit's own s
 [Spring Security](https://spring.io/projects/spring-security), so whatever it can talk to, the
 cockpit can talk to.
 
-Replace the bean named `guiHttpSecurity`. The name is what counts, because the library steps aside
-for a bean of that name.
+The library brings no security chain, so your application writes two. The module `container` is
+the reference for both, in `GuiSecurityConfiguration` and `BpmsApiSecurityConfiguration`. Give them
+the names `guiHttpSecurity` and `bpmsApiHttpSecurity`. The application starts without them, and on
+every start the log names each one it does not find.
+
+The chain of the user interface:
 
 ```java
 @Bean
-@Order(Ordered.LOWEST_PRECEDENCE)
+@Order(99)
 public SecurityFilterChain guiHttpSecurity(
         final JwtSecurityContextRepository securityContextRepository,
         final JwtMapper<? extends JwtAuthenticationToken> jwtMapper,
@@ -349,9 +356,45 @@ current user, the static files and the proxy path are asked for before anybody i
 `PassiveJwtSecurityFilter` stays, because it is what reads the cookie on every later request.
 `JwtRenewalFilter` stays right behind it, because without it a login ends after
 `expires-duration` even while somebody works. And
-`JwtSecurityContextRepository` stays as the place the token is written, so the login you replaced
-still ends in the same cookie.
+`JwtSecurityContextRepository` stays as the place the token is written, so the login ends in the
+cookie the rest of the cockpit reads.
+
+The chain has no `securityMatcher`, so it takes every request no other chain takes. That is on
+purpose. A request which no chain takes is not checked at all.
+
+The chain of the BPMS API, which the workflow modules report to:
+
+```java
+@Bean
+@Order(1)
+public SecurityFilterChain bpmsApiHttpSecurity(
+        final HttpSecurity http) throws Exception {
+
+    final var reportingUser = User.builder()
+            .username(bpmsApiProperties.getUsername())
+            .password(bpmsApiProperties.getPassword())
+            .roles(BpmsApiAuthority.BPMS_API_ROLE)
+            .build();
+
+    return http
+            .securityMatcher(PathPatternRequestMatcher.pathPattern("/bpms/api/**"))
+            .csrf(AbstractHttpConfigurer::disable)
+            .authorizeHttpRequests(requests -> requests.anyRequest().authenticated())
+            .authenticationManager(new ProviderManager(new DaoAuthenticationProvider(
+                    new InMemoryUserDetailsManager(reportingUser))))
+            // a workflow module authenticates on every request, so nothing is kept
+            .httpBasic(basic -> basic
+                    .securityContextRepository(new NullSecurityContextRepository()))
+            .build();
+
+}
+```
+
+Two things matter here. The order is lower than the one of `guiHttpSecurity`, so this chain is asked
+first for the paths it matches. And every caller gets the role `BPMS-API`, because the endpoints of
+the BPMS API answer only a caller with the authority `ROLE_BPMS-API`. How the caller logs in is
+yours to choose. The cockpit adapters of the workflow modules send HTTP basic.
 
 You also bring your own directory. The beans answering who a user is and which groups they are in
-are demo beans, active in the profile `local` only, and an application which drops that profile
-without replacing them has no users at all.
+are demo beans of `container`, active in the profile `local` only. An application without them has
+no users at all.

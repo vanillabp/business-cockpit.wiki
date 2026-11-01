@@ -3,7 +3,8 @@ your own access rules or a screen the delivered one does not have. Then you buil
 your own and let the cockpit come along with a dependency.
 
 It is a Spring Boot application with one dependency and a handful of beans it writes itself. The
-user interface is a separate question, on
+module `container` of the cockpit is such an application, and it is the example this page points
+to. The user interface is a separate question, on
 [Customizing the user interface](Customizing-the-user-interface).
 
 1. [The library and the application](#the-library-and-the-application)<br>
@@ -15,7 +16,9 @@ user interface is a separate question, on
 1. [The controllers you write yourself](#the-controllers-you-write-yourself)<br>
    The five which decide who sees what, and what happens without them.
 1. [The beans nobody else can write for you](#the-beans-nobody-else-can-write-for-you)<br>
-   The user directory and the security chain.
+   The user directory, the user of a request and the two security chains.
+1. [What the container brings and you write yourself](#what-the-container-brings-and-you-write-yourself)<br>
+   Everything `container` adds to the library, in one table.
 1. [The configuration it brings itself](#the-configuration-it-brings-itself)<br>
    Why you cannot inherit the delivered one, and how to find what is missing.
 
@@ -24,14 +27,14 @@ user interface is a separate question, on
 The Business Cockpit is two Maven modules.
 
 `io.vanillabp.businesscockpit:business-cockpit` is the library. It holds the services, the
-persistence, the GUI API, the places security is hooked into, the part which takes in what workflow
-modules report, the notifications, the proxy and the React application. It has no main class and
-builds no runnable jar. This is the one you depend on.
+persistence, the GUI API, the part which takes in what workflow modules report, the notifications,
+the proxy and the login token. It has no main class, no login and no user interface, and it builds
+no runnable jar. This is the one you depend on.
 
 `io.vanillabp.businesscockpit:container` is the runnable application. It adds what makes the library
 start: a main class, the configuration defaults of a standalone deployment, the concrete GUI API
-controllers, and a user directory for the demo profile. You do not depend on it. You read it,
-because it is the worked example of everything you are about to write.
+controllers, a user directory for the demo profile and a login. You do not depend on it. You read
+it, because it is the worked example of everything you are about to write.
 
 They used to be one jar which was both at once, and depending on it for the functionality dragged a
 second application's main class and configuration files along. That is why they are two.
@@ -60,9 +63,10 @@ public class MyCockpitApplication {
 }
 ```
 
-That is the whole setup. The jar carries auto-configurations, Spring Boot reads them because the
-dependency is there, and they register the services, the persistence, the GUI API and the security
-chains. There is nothing to extend and nothing to remember.
+That is the whole setup of the cockpit itself. The jar carries auto-configurations, Spring Boot reads
+them because the dependency is there, and they register the services, the persistence and the GUI
+API. There is nothing to extend. What you still write is the subject of the next sections: the
+controllers, the users and the login.
 
 `BusinessCockpitStandaloneApplication` of the `container` module is that class plus a default
 profile for its demo setup, so it is the shortest example there is.
@@ -87,7 +91,7 @@ every start, saying what it does and what to write to decide it instead.
 | `@EnableScheduling` | Every `@Scheduled` method runs on Spring's scheduler, the cockpit's own scheduled work included | `business-cockpit.scheduling.enabled: false` |
 
 Those properties exist for an application which wants to take the decision, not as a way to trim the
-cockpit down. Method security off leaves the BPMS API with what its own security chain protects, and
+cockpit down. Method security off leaves the BPMS API with what your own security chain protects, and
 scheduling off stops the notifications and the live updates of the user interface with it.
 
 ## The controllers you write yourself
@@ -142,16 +146,61 @@ empty. There is nothing answering them.
 
 ## The beans nobody else can write for you
 
-Two more things live in the `container` module rather than in the library, because there is no
-sensible default for them.
+Some beans have no sensible default, so the library brings none. The `container` module has its own
+version of each, and that is where to copy from.
 
 The user directory. The beans which say who a user is and which groups they are in are demo beans of
-the profile `local`, and they fetch their users from the dev shell simulator. Your application
-answers this from wherever your users really live. Without it, nobody can log in.
+the profile `local` in `container`, and they fetch their users from the dev shell simulator. Your
+application answers this from wherever your users really live. Without it, nobody can log in.
 
-The security chain. The library's own chain asks for basic authentication and steps aside for a bean
-named `guiHttpSecurity`. Replacing it is how an identity provider gets in front of the cockpit, and
-[Security](Security) shows the bean with the parts which have to stay.
+The user of a request. The cockpit asks a bean `userDetailsProvider` for the user of every request.
+`container` returns a `JwtUserDetailsProvider`, which reads the user from the login token. Without
+this bean the application does not start, and the failure report shows the three lines to write.
+[Security](Security#logging-in-and-the-token) says when a provider of your own is worth it.
+
+The two security chains. The library protects neither the user interface's API nor the BPMS API, so
+your application writes both chains:
+
+* `guiHttpSecurity` logs a person in and stores the login in the cookie of the cockpit. In
+  `container` this is HTTP basic, and every user's password is `test`. That is a demo, and a
+  deployment puts an identity provider here.
+* `bpmsApiHttpSecurity` lets the workflow modules in, which report to the BPMS API. In `container`
+  this is HTTP basic for the one account `bpms-api.username` and `bpms-api.password`.
+
+[Security](Security#putting-an-identity-provider-in-front-of-it) shows both beans and the parts every
+chain has to keep. The classes are `GuiSecurityConfiguration` and `BpmsApiSecurityConfiguration` in
+`container`.
+
+If a chain is missing, the application starts anyway, and the log names the missing chain on every
+start. What a request meets then depends on the other chains:
+
+* Without any chain of your own, Spring Boot adds its default chain. It asks for a login on every
+  path, with a password it generates and prints. Nobody can log in, and nothing is open.
+* With chains of your own but not these two, a request which none of your chains takes is not
+  checked at all. A BPMS API endpoint still answers only a caller with the authority
+  `ROLE_BPMS-API`, but the user interface's API is open.
+
+The log looks for the two names. A chain of yours which protects the same paths under another name
+works just as well, and naming it like this makes the warning go away.
+
+## What the container brings and you write yourself
+
+Everything `container` adds to the library, and whether your application needs its own version.
+
+| What `container` has | Where | Your application |
+|---|---|---|
+| A main class with `@SpringBootApplication` | `BusinessCockpitStandaloneApplication` | Writes its own, see [Setting the application up](#setting-the-application-up) |
+| The five GUI API controllers | `tasklist`, `workflowlist` and `workflowmodules` below `api/v1` | Writes its own, see [The controllers you write yourself](#the-controllers-you-write-yourself) |
+| The demo user directory of the profile `local` | `users/local` | Writes its own |
+| The chain `guiHttpSecurity` with HTTP basic, its users with the password `test`, and logging out at `/logout` | `security/GuiSecurityConfiguration` | Writes its own, usually with an identity provider |
+| The bean `userDetailsProvider` | `security/GuiSecurityConfiguration` | Writes its own. `JwtUserDetailsProvider` is enough for most |
+| The chain `bpmsApiHttpSecurity` with HTTP basic and its one user | `security/BpmsApiSecurityConfiguration` | Writes its own |
+| Who may fetch `/assets/**` and `/static/**` without a login | in `guiHttpSecurity` | Decides in its own chain. The paths are constants of the library |
+| The `application*.yaml` files: write concern, virtual threads, static files, compression, the realm `BPMS-API`, the demo profile | `src/main/resources/config` | Writes its own, see the next section |
+
+What the library keeps, because every cockpit needs it the same way: the login token with its cookie
+and its renewal, the paths every chain leaves open, the authority the BPMS API asks for, the four
+Spring features of the table above, the e-mail notification and the timings of the live updates.
 
 ## The configuration it brings itself
 

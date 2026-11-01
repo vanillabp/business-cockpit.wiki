@@ -193,7 +193,8 @@ Everything else is a warning, and the application runs. Each warning says which 
 switched off until it is configured:
 
 * The BPMS API is off while `bpms-api.username`, `bpms-api.password` or `bpms-api.realm-name` is
-  missing. Nothing can report anything, so both lists stay empty.
+  missing. Nothing can report anything, so both lists stay empty. The warning comes from the
+  library, which looks for the chain `bpmsApiHttpSecurity` and does not find it.
 * No JWT signing key means one is generated for this start and printed for copying. Every restart
   then logs everybody out, and two instances sign differently, so a deployment sets
   `business-cockpit.jwt.hmacSHA256-base64` once.
