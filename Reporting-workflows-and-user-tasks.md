@@ -293,7 +293,8 @@ change to the aggregate a change to the cockpit's data.
 
 `detailsFulltextSearch` is the other half of finding things. It is one string per task or case, and
 the cockpit's search box looks into it. Whatever a user would type to find this case belongs in
-there.
+there. The search box also looks into the note the users keep about a task or a case. That note
+belongs to the cockpit, and no report of yours carries or changes it.
 
 Which columns a list actually has, and how a value is rendered, is decided in the user interface of
 your workflow module. [User task forms and status sites](User-task-forms-and-status-sites) is about

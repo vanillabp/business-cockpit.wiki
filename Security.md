@@ -257,6 +257,10 @@ task among the ones the user may see. Nothing is written then, not even for the 
 list. Marking as read still works, because it only changes how the list shows the row. The 404 comes
 first: a task the user may not see gets 404, whether it ended or not.
 
+The note of a task or a case follows the same rule. Everybody who sees the entry may write its
+note, change it and clear it, and nobody owns it. Once the entry has ended, the note can still be
+read, and writing it is refused with 409.
+
 ## Who gets which live update
 
 Each open browser tab has its own live update stream. A change of a user task or a workflow reaches

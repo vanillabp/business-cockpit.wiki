@@ -119,8 +119,8 @@ so the browser goes there directly and the address has to be one the browser can
 travels along with it, neither the session nor the name of the user. Who is looking is the other
 application's own question, and the user may have to log in there a second time.
 
-What the cockpit records about the task stays the cockpit's. Read, claimed and assigned work as they
-do for any other task, and the other application hears nothing about them. The lists show the
+What the cockpit records about the task stays the cockpit's. Read, claimed, assigned and the note
+work as they do for any other task, and the other application hears nothing about them. The lists show the
 columns the cockpit knows for every task, because a column filled with business data comes from a
 federated module and there is none here.
 
