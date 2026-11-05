@@ -173,12 +173,12 @@ gets no workflow report of its own, so the version of its model is never held ag
 deployed, so the check runs there. The Process-Engine-API reports none, so it does not run there.
 
 What your own BPMS delivers as the version is written in its adapter wiki, for
-[Camunda 7](https://github.com/vanillabp/businesscockpit-camunda7-adapter/wiki#which-version-it-reports),
-[Camunda 8](https://github.com/vanillabp/businesscockpit-camunda8-adapter/wiki#which-version-of-your-model-a-report-is-about),
-[CIB seven](https://github.com/vanillabp/businesscockpit-cibseven-adapter/wiki#which-version-it-reports),
-[Operaton](https://github.com/vanillabp/businesscockpit-operaton-adapter/wiki#which-version-it-reports)
+[Camunda 7](https://github.com/vanillabp/business-cockpit-camunda7-adapter/wiki#which-version-it-reports),
+[Camunda 8](https://github.com/vanillabp/business-cockpit-camunda8-adapter/wiki#which-version-of-your-model-a-report-is-about),
+[CIB seven](https://github.com/vanillabp/business-cockpit-cibseven-adapter/wiki#which-version-it-reports),
+[Operaton](https://github.com/vanillabp/business-cockpit-operaton-adapter/wiki#which-version-it-reports)
 and the
-[Process-Engine-API](https://github.com/vanillabp/businesscockpit-process-engine-api-adapter/wiki#which-version-this-engine-reports-and-what-a-details-provider-may-do-with-it).
+[Process-Engine-API](https://github.com/vanillabp/business-cockpit-process-engine-api-adapter/wiki#which-version-this-engine-reports-and-what-a-details-provider-may-do-with-it).
 
 Version 1 documented this attribute and never read it, so a method which carried one served every
 version all the same. The attribute picks the method now, which is what an application writing it

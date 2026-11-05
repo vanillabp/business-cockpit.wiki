@@ -48,9 +48,9 @@ Version 2 has a repository per BPMS, and one artifact per platform in each of th
 
 | BPMS | Where it lives |
 |---|---|
-| Camunda 7 | [businesscockpit-camunda7-adapter](https://github.com/vanillabp/businesscockpit-camunda7-adapter) |
-| Camunda 8 | [businesscockpit-camunda8-adapter](https://github.com/vanillabp/businesscockpit-camunda8-adapter) |
-| Process-Engine-API | [businesscockpit-process-engine-api-adapter](https://github.com/vanillabp/businesscockpit-process-engine-api-adapter) |
+| Camunda 7 | [business-cockpit-camunda7-adapter](https://github.com/vanillabp/business-cockpit-camunda7-adapter) |
+| Camunda 8 | [business-cockpit-camunda8-adapter](https://github.com/vanillabp/business-cockpit-camunda8-adapter) |
+| Process-Engine-API | [business-cockpit-process-engine-api-adapter](https://github.com/vanillabp/business-cockpit-process-engine-api-adapter) |
 
 [Connecting a workflow module](Connecting-a-workflow-module) names the artifacts. Each of those
 wikis has a `Migrating from Version 1` page of its own for what changes about that engine, and the

@@ -46,11 +46,11 @@ uses are on the classpath without a second dependency.
 
 All of them are published under the group `io.vanillabp.businesscockpit`. Which version to pick, and
 what the half for your engine does with your models, is in that adapter's own wiki:
-[Camunda 7](https://github.com/vanillabp/businesscockpit-camunda7-adapter/wiki),
-[Camunda 8](https://github.com/vanillabp/businesscockpit-camunda8-adapter/wiki),
-[CIB seven](https://github.com/vanillabp/businesscockpit-cibseven-adapter/wiki),
-[Operaton](https://github.com/vanillabp/businesscockpit-operaton-adapter/wiki),
-[Process-Engine-API](https://github.com/vanillabp/businesscockpit-process-engine-api-adapter/wiki).
+[Camunda 7](https://github.com/vanillabp/business-cockpit-camunda7-adapter/wiki),
+[Camunda 8](https://github.com/vanillabp/business-cockpit-camunda8-adapter/wiki),
+[CIB seven](https://github.com/vanillabp/business-cockpit-cibseven-adapter/wiki),
+[Operaton](https://github.com/vanillabp/business-cockpit-operaton-adapter/wiki),
+[Process-Engine-API](https://github.com/vanillabp/business-cockpit-process-engine-api-adapter/wiki).
 The Camunda 8 adapter is published once per Camunda 8 minor, so its version carries the line it was
 built for.
 
