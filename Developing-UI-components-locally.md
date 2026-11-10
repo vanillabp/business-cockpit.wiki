@@ -150,8 +150,11 @@ Then point your application at it instead of at a cockpit:
 vanillabp:
   cockpit:
     rest:
-      base-url: http://localhost:8079/bpms/api/v1
+      base-url: http://localhost:8079
 ```
+
+The address ends with the port. The adapter adds the path of the cockpit's API, `/bpms/api/v1_1`,
+by itself, and that path is the one the simulator answers.
 
 Everything the simulator holds lives in H2 in memory, so the drop-downs of the dev shell are empty
 after every restart of it. Give H2 a file and they survive:
