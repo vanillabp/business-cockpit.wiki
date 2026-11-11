@@ -14,6 +14,8 @@ This page is the setup. What your business code then writes is on
    What happens at startup, and what a cockpit which is down changes about it.
 1. [What the cockpit asks back](#what-the-cockpit-asks-back)<br>
    The endpoints your module answers once it is registered.
+1. [What a module takes from `support`](#what-a-module-takes-from-support)<br>
+   The cockpit's login, the user and a REST client, for a module which serves its own pages.
 
 ## What has to be there already
 
@@ -200,3 +202,43 @@ interface of the module, which the cockpit's proxy forwards to.
 
 Everything else the cockpit knows about your tasks and cases it knows because you reported it. That
 is the next page.
+
+## What a module takes from `support`
+
+A module which serves its own pages behind the cockpit's proxy has to know who is calling. The
+cockpit's login travels with every request as a cookie, and
+[Reaching a workflow module](Security#reaching-a-workflow-module) says why the module checks it
+itself. The classes for that are in a second artifact, which the cockpit uses in the same way:
+
+```xml
+<dependency>
+  <groupId>io.vanillabp.businesscockpit</groupId>
+  <artifactId>support</artifactId>
+  <version>0.9.0-SNAPSHOT</version>
+</dependency>
+```
+
+It has three parts:
+
+- `io.vanillabp.cockpit.support.security.jwt` checks the token in the cookie.
+  `PassiveJwtSecurityFilter` reads it on every request, and `JwtAuthenticationTokenMapper` turns
+  it into a Spring Security authentication. The settings are a `JwtProperties`, with the same
+  `hmac-sha256-base64` key the cockpit signs with.
+- `io.vanillabp.cockpit.support.security.usercontext` tells your code who sent the request.
+  `UserContext` gives the user's id and details, and `GroupHierarchyResolver` adds the groups your
+  module's group hierarchy derives from the ones the user has.
+- `io.vanillabp.cockpit.support.rest` is a REST client built on OpenFeign and OkHttp, with retries,
+  a proxy, a trust store and bearer or OAuth authentication. Use it to call the API of your BPMS or
+  of the cockpit.
+
+The module brings no MongoDB and no Kafka. Spring Web, Spring Security and Spring's JWT classes are
+optional dependencies of it, so a module which checks the login adds
+`spring-boot-starter-security` and `spring-security-oauth2-jose` itself. One which only uses the
+REST client needs neither.
+
+The setup of the simulator in the cockpit's repository is a working example, in
+[WebSecurityConfiguration](https://github.com/vanillabp/business-cockpit/blob/main/development/simulator/src/main/java/io/vanillabp/cockpit/simulator/config/WebSecurityConfiguration.java).
+It builds the filter, the mapper and the user context as beans, and it puts the filter behind basic
+authentication.
+
+`support` is for Spring Boot. A version for Quarkus is not there yet.
