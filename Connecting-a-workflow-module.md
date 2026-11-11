@@ -223,7 +223,7 @@ It has three parts:
 - `io.vanillabp.cockpit.support.security.jwt` checks the token in the cookie.
   `PassiveJwtSecurityFilter` reads it on every request, and `JwtAuthenticationTokenMapper` turns
   it into a Spring Security authentication. The settings are a `JwtProperties`, with the same
-  `hmac-sha256-base64` key the cockpit signs with.
+  `hmacSHA256-base64` key the cockpit signs with.
 - `io.vanillabp.cockpit.support.security.usercontext` tells your code who sent the request.
   `UserContext` gives the user's id and details, and `GroupHierarchyResolver` adds the groups your
   module's group hierarchy derives from the ones the user has.
