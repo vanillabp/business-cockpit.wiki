@@ -15,7 +15,7 @@ This page is the setup. What your business code then writes is on
 1. [What the cockpit asks back](#what-the-cockpit-asks-back)<br>
    The endpoints your module answers once it is registered.
 1. [What a module takes from `support`](#what-a-module-takes-from-support)<br>
-   The cockpit's login, the user and a REST client, for a module which serves its own pages.
+   The artifact a module compiles with: the SPI, the cockpit's login, the user and a REST client.
 
 ## What has to be there already
 
@@ -61,6 +61,26 @@ built for.
   <groupId>io.vanillabp.businesscockpit</groupId>
   <artifactId>businesscockpit-camunda7-adapter-spring-boot</artifactId>
   <version>0.9.0-SNAPSHOT</version>
+</dependency>
+```
+
+Is your workflow module a library of its own, which another application runs? Then it compiles
+against [`support`](#what-a-module-takes-from-support), and `support` alone is enough for that. It
+brings `spi-for-java` as well. The cockpit adapter is what sends the reports, so the module needs it
+to run. It takes the adapter in test scope for its own tests, and the application which runs the
+module adds the adapter as shown above.
+
+```xml
+<dependency>
+  <groupId>io.vanillabp.businesscockpit</groupId>
+  <artifactId>support</artifactId>
+  <version>0.9.0-SNAPSHOT</version>
+</dependency>
+<dependency>
+  <groupId>io.vanillabp.businesscockpit</groupId>
+  <artifactId>businesscockpit-camunda7-adapter-spring-boot</artifactId>
+  <version>0.9.0-SNAPSHOT</version>
+  <scope>test</scope>
 </dependency>
 ```
 
@@ -205,10 +225,14 @@ is the next page.
 
 ## What a module takes from `support`
 
+`support` holds what the cockpit and a workflow module both need. With `support` as its only
+dependency, a workflow module compiles. So you do not need a shared library of your own for the
+cockpit and your modules.
+
 A module which serves its own pages behind the cockpit's proxy has to know who is calling. The
 cockpit's login travels with every request as a cookie, and
 [Reaching a workflow module](Security#reaching-a-workflow-module) says why the module checks it
-itself. The classes for that are in a second artifact, which the cockpit uses in the same way:
+itself. The classes for that are in `support` as well, and the cockpit uses them in the same way:
 
 ```xml
 <dependency>
@@ -218,15 +242,20 @@ itself. The classes for that are in a second artifact, which the cockpit uses in
 </dependency>
 ```
 
-It has three parts:
+It has four parts:
 
+- `io.vanillabp.spi.cockpit` comes from `io.vanillabp.businesscockpit:spi-for-java`, which `support`
+  depends on. It holds the annotations and types your business code reports with, see
+  [Reporting workflows and user tasks](Reporting-workflows-and-user-tasks). VanillaBP's own SPI
+  comes along with it.
 - `io.vanillabp.cockpit.support.security.jwt` checks the token in the cookie.
   `PassiveJwtSecurityFilter` reads it on every request, and `JwtAuthenticationTokenMapper` turns
   it into a Spring Security authentication. The settings are a `JwtProperties`, with the same
   `hmacSHA256-base64` key the cockpit signs with.
 - `io.vanillabp.cockpit.support.security.usercontext` tells your code who sent the request.
   `UserContext` gives the user's id and details, and `GroupHierarchyResolver` adds the groups your
-  module's group hierarchy derives from the ones the user has.
+  module's group hierarchy derives from the ones the user has. `UserDetailsImpl` is a plain
+  implementation of `UserDetails`, for code which builds the details of a user itself.
 - `io.vanillabp.cockpit.support.rest` is a REST client built on OpenFeign and OkHttp, with retries,
   a proxy, a trust store and bearer or OAuth authentication. Use it to call the API of your BPMS or
   of the cockpit.

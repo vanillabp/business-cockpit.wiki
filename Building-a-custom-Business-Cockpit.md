@@ -154,8 +154,15 @@ the profile `local` in `container`, and they fetch their users from the dev shel
 application answers this from wherever your users really live. Without it, nobody can log in.
 There are three beans. A `UserDirectoryService` finds users for a search, lists all users and gets
 one user by id. The interface is `io.vanillabp.cockpit.support.security.usercontext.UserDirectoryService`
-in the artifact `support`, so a workflow module can use it too. A `PersonAndGroupApiMapper` and a
-`PersonAndGroupMapper` turn users and groups into what the API answers and what the cockpit stores.
+in the artifact `support`, so a workflow module can use it too. Your directory can return
+`UserDetailsImpl` from the same package, a plain implementation of `UserDetails`. A
+`PersonAndGroupApiMapper` and a `PersonAndGroupMapper` turn users and groups into what the API
+answers and what the cockpit stores.
+
+`support` holds what your cockpit and your workflow modules both need: the cockpit's SPI, the
+login token and the user with `UserDetails` and `UserDetailsImpl`. A workflow module compiles with
+`support` alone, see [Connecting a workflow module](Connecting-a-workflow-module#what-a-module-takes-from-support).
+So you do not need a shared library of your own for these classes.
 
 The user of a request. The cockpit asks a bean `userDetailsProvider` for the user of every request.
 `container` returns a `JwtUserDetailsProvider`, which reads the user from the login token. Without
