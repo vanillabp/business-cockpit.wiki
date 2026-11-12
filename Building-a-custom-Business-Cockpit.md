@@ -184,6 +184,10 @@ in the artifact `support`, so a workflow module can use it too. Your directory c
 `PersonAndGroupApiMapper` and a `PersonAndGroupMapper` turn users and groups into what the API
 answers and what the cockpit stores.
 
+If your users live in Keycloak or in LDAP, you need not write the `UserDirectoryService`. Set
+`business-cockpit.user-directory.type` to `keycloak` or `ldap`, and the cockpit brings it, see
+[Security](Security#a-user-directory-for-keycloak-or-ldap). The two mappers are still yours.
+
 `support` holds what your cockpit and your workflow modules both need: the cockpit's SPI, the
 login token and the user with `UserDetails` and `UserDetailsImpl`. A workflow module compiles with
 `support` alone, see [Connecting a workflow module](Connecting-a-workflow-module#what-a-module-takes-from-support).

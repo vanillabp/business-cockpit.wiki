@@ -21,6 +21,8 @@ the last section describes.
    Which browser hears about which change, and when new rights reach an open tab.
 1. [Putting an identity provider in front of it](#putting-an-identity-provider-in-front-of-it)<br>
    The two beans to write, and what has to stay in them.
+1. [A user directory for Keycloak or LDAP](#a-user-directory-for-keycloak-or-ldap)<br>
+   The directories the cockpit brings, and how to switch one on.
 
 ## Logging in and the token
 
@@ -50,7 +52,9 @@ minute at most. If `getUser` throws, the request fails and the log shows the err
 Because `getUser` runs on every request, cache inside the directory when it asks a remote system
 like an identity provider or LDAP. Without a cache, every HTTP request becomes a question to that
 system. Hold a user with its groups for a few minutes: a group taken away is then gone after those
-few minutes at most. The cockpit keeps no cache of its own, it belongs in the directory you write.
+few minutes at most. The cockpit keeps no cache of its own, it belongs in the directory. The
+directories the cockpit brings for Keycloak and LDAP cache on their own, see
+[A user directory for Keycloak or LDAP](#a-user-directory-for-keycloak-or-ldap).
 
 The bean `userDetailsProvider` of the delivered application is a `JwtUserDetailsProvider`. It
 reads the user of the request from what the cockpit already found: the id from the token, and the
@@ -470,4 +474,134 @@ yours to choose. The cockpit adapters of the workflow modules send HTTP basic.
 You also bring your own directory. The beans answering who a user is and which groups they are in
 are demo beans of `container`, active in the profile `local` only. An application without them has
 no users at all. The main one is a `UserDirectoryService`. Do not mix it up with the
-`userDetailsProvider`: that bean only says who is calling, the directory knows every user.
+`userDetailsProvider`: that bean only says who is calling, the directory knows every user. If your
+users live in Keycloak or in LDAP, the cockpit brings the `UserDirectoryService`, see the next
+section.
+
+## A user directory for Keycloak or LDAP
+
+If your users and their groups live in a Keycloak realm or in an LDAP directory, you need not write
+the `UserDirectoryService` yourself. The cockpit brings one for each. Choose it with one property:
+
+```yaml
+business-cockpit:
+  user-directory:
+    type: keycloak   # or ldap
+```
+
+Without `type` the cockpit brings no directory, and your application has its own. Do not keep a
+directory of your own next to the one the cockpit brings. The start stops if you do, and it stops as
+well if there is no directory at all. Each message says what to do.
+
+The next start tells you every value the chosen directory still needs, all in one message, each with
+a line to copy. So you can start with the property above and follow the messages.
+
+Both directories keep a user with its groups for five minutes. A group taken away is gone after five
+minutes at most.
+
+| Key | Default | What it does |
+|---|---|---|
+| `business-cockpit.user-directory.type` | none | `keycloak` or `ldap` |
+| `business-cockpit.user-directory.cache-duration` | `PT5M` | How long a user is kept with its groups. `0` asks the directory on every request |
+
+What both directories do with a question:
+
+- `getUser` answers the user with its groups. A user the directory does not know keeps the login
+  but has no groups, see [Logging in and the token](#logging-in-and-the-token). That answer is
+  cached as well.
+- If Keycloak or LDAP cannot be reached or refuses the cockpit, `getUser` throws, and the request
+  fails. The message says what to check. A failure is not cached, so the next request asks again.
+- A search and the list of all users answer users without their groups. The cockpit reads only the
+  ids from these lists, and a question per user would make a search slow. They are not cached.
+
+### Keycloak
+
+The directory reads the admin REST API of Keycloak. It needs no library: it logs in as a client of
+the realm and reads the users with Spring's `RestClient`.
+
+```yaml
+business-cockpit:
+  user-directory:
+    type: keycloak
+    keycloak:
+      server-url: https://login.example.com
+      realm: business-cockpit
+      client-id: business-cockpit-directory
+      client-secret: ${KEYCLOAK_DIRECTORY_SECRET}
+```
+
+The client in Keycloak needs three things:
+
+1. "Client authentication" and "Service accounts roles" switched on. The cockpit logs in with the
+   client credentials grant.
+2. The role `view-users` of the client `realm-management` for its service account. Nothing more is
+   needed, because the cockpit only reads.
+3. The client scope `kc-admin-api` among its default client scopes. Newer releases of Keycloak
+   accept a token at the admin REST API only if the token is meant for it, and this scope says so.
+   Without it every request of the directory is refused with 401.
+
+`business-cockpit.user-directory.keycloak.user-id` says which value of a Keycloak user is its id in
+the cockpit. It has to be the value the
+login names the user by, because that is the subject of the cockpit's token:
+
+- `username`, the default: the user name, which is the claim `preferred_username`. Choose it when
+  your login sets `user-name-attribute: preferred_username`. A workflow module usually names users
+  this way, for example as the candidate users of a task.
+- `id`: the internal id of Keycloak, which is the claim `sub`. Spring Security names a user by this
+  claim if you configure nothing else.
+
+The groups of a user are the names of the groups it is a direct member of. A user who is disabled
+in Keycloak counts as unknown.
+
+### LDAP
+
+The directory reads with Spring LDAP. The cockpit does not bring Spring LDAP along, so nobody gets
+it who does not use it. Add it to your application. The Spring Boot BOM names the version:
+
+```xml
+<dependency>
+  <groupId>org.springframework.ldap</groupId>
+  <artifactId>spring-ldap-core</artifactId>
+</dependency>
+```
+
+```yaml
+business-cockpit:
+  user-directory:
+    type: ldap
+    ldap:
+      url: ldaps://ldap.example.com:636
+      base: dc=example,dc=com
+      bind-dn: cn=cockpit,ou=services,dc=example,dc=com
+      bind-password: ${LDAP_BIND_PASSWORD}
+      user-search-base: ou=people
+      group-search-base: ou=groups
+```
+
+Without `bind-dn` and `bind-password` the cockpit reads the directory anonymously.
+
+A user is an entry of `user-object-class` below `user-search-base`. Its groups are the entries below
+`group-search-base` which name the DN of the user in `group-member-attribute`. The name of each
+group is the group the cockpit sees. A search for users looks at the id, the e-mail address and the
+full name.
+
+| Key | Default | What it is |
+|---|---|---|
+| `url` | none | The address of the directory |
+| `base` | none | The DN every search starts below |
+| `bind-dn`, `bind-password` | none | Who the cockpit logs in as |
+| `user-search-base` | `base` | Where the users are, relative to `base` |
+| `user-object-class` | `inetOrgPerson` | The object class every user has |
+| `user-id-attribute` | `uid` | The id of a user, the name the login names it by |
+| `email-attribute` | `mail` | The e-mail address |
+| `first-name-attribute` | `givenName` | The first name |
+| `last-name-attribute` | `sn` | The last name |
+| `full-name-attribute` | `cn` | The full name, shown when there is no last name |
+| `group-search-base` | `base` | Where the groups are, relative to `base` |
+| `group-member-attribute` | `member` | The attribute of a group which holds a member's DN |
+| `group-name-attribute` | `cn` | The name of a group |
+
+Every key sits below `business-cockpit.user-directory.ldap`. The defaults fit OpenLDAP with users
+of `inetOrgPerson` and groups of `groupOfNames`. For groups of `groupOfUniqueNames` set
+`group-member-attribute` to `uniqueMember`. For Active Directory set `user-object-class` to `user`
+and `user-id-attribute` to `sAMAccountName`.
