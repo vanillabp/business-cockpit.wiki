@@ -407,4 +407,5 @@ yours to choose. The cockpit adapters of the workflow modules send HTTP basic.
 
 You also bring your own directory. The beans answering who a user is and which groups they are in
 are demo beans of `container`, active in the profile `local` only. An application without them has
-no users at all.
+no users at all. The main one is a `UserDirectoryService`. Do not mix it up with the
+`userDetailsProvider`: that bean only says who is calling, the directory knows every user.

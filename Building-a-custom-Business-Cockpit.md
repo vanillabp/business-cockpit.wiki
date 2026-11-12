@@ -152,6 +152,10 @@ version of each, and that is where to copy from.
 The user directory. The beans which say who a user is and which groups they are in are demo beans of
 the profile `local` in `container`, and they fetch their users from the dev shell simulator. Your
 application answers this from wherever your users really live. Without it, nobody can log in.
+There are three beans. A `UserDirectoryService` finds users for a search, lists all users and gets
+one user by id. The interface is `io.vanillabp.cockpit.support.security.usercontext.UserDirectoryService`
+in the artifact `support`, so a workflow module can use it too. A `PersonAndGroupApiMapper` and a
+`PersonAndGroupMapper` turn users and groups into what the API answers and what the cockpit stores.
 
 The user of a request. The cockpit asks a bean `userDetailsProvider` for the user of every request.
 `container` returns a `JwtUserDetailsProvider`, which reads the user from the login token. Without
