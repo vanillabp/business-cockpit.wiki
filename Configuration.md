@@ -309,7 +309,7 @@ about.
 | `ui-uri-path` | Where the module's user interface is served from, `/remoteEntry.js` for a federated module and the address of a page for an external one |
 | `i18n-languages` | The languages titles are reported in, written as a list |
 | `bpmn-description-language` | The language the names in the BPMN files are written in; mandatory without templates |
-| `group-hierarchy.<group>` | Which groups a group stands for, written as a list |
+| `group-hierarchy.<group>` | Which groups a group stands for, written as a list. A module whose hierarchy comes from a `WorkflowModuleGroupHierarchy` bean leaves it out, see [Security](Security#a-hierarchy-which-changes-while-the-application-runs) |
 | `template-path` | The segment this module contributes to the template lookup path |
 | `initiator-source` | Who answers this module's initiators, where it differs from the application |
 

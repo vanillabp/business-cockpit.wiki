@@ -144,9 +144,63 @@ configuration instead of a change of the code.
 
 The cockpit puts the resolved groups into the security context as Spring Security authorities, so
 `hasAuthority` works there as it stands. A workflow module builds a security context of its own,
-which the next section describes. The adapter hands it the same hierarchy as a
-`WorkflowModuleGroupHierarchy` bean, and `GroupHierarchyResolver` is the class which resolves
-groups with it.
+which the next section describes. `GroupHierarchyResolver` of the module `support` is the class
+which resolves groups with a hierarchy there.
+
+### A hierarchy which changes while the application runs
+
+Usually the hierarchy is configuration. Sometimes it has to change while the application runs.
+One example is a test environment in which a team works out its roles and their rights, and
+copies the result into the configuration once it is done. Then the hierarchy comes from a bean
+which implements `io.vanillabp.spi.cockpit.workflowmodules.WorkflowModuleGroupHierarchy`:
+
+```java
+@Component
+public class TaxiRideGroupHierarchy implements WorkflowModuleGroupHierarchy {
+
+  private volatile Map<String, Collection<String>> hierarchy = Map.of(
+      "TEAM_LEAD", List.of("TEAM_MEMBER"));
+
+  @Autowired
+  private ApplicationEventPublisher events;
+
+  @Override
+  public String getWorkflowModuleId() {
+    return "taxi-ride";
+  }
+
+  @Override
+  public Map<String, Collection<String>> getGroupHierarchy() {
+    return hierarchy;
+  }
+
+  public void change(Map<String, Collection<String>> newHierarchy) {
+    hierarchy = Map.copyOf(newHierarchy);
+    events.publishEvent(new WorkflowModuleGroupHierarchyChangedEvent("taxi-ride"));
+  }
+
+}
+```
+
+The adapter asks the bean when it registers the module at the cockpit. That happens once when the
+application starts, and again for every `WorkflowModuleGroupHierarchyChangedEvent`. On Quarkus,
+fire the event through `jakarta.enterprise.event.Event`. The cockpit uses the new hierarchy from the
+next request on.
+
+The module leaves out `group-hierarchy` then. The application does not start if a module has
+the bean and the key, if two beans answer for one module, or if a bean answers for a module which
+reports nothing to the cockpit. The message says which bean and which key it found.
+
+If your module resolves the groups of its own requests with this hierarchy, ask the bean on every
+request, for example in the group resolver you pass to `JwtAuthenticationTokenMapper`:
+
+```java
+new JwtAuthenticationTokenMapper(properties, userDirectoryService,
+    groups -> GroupHierarchyResolver.resolveGroups(
+        List.of(taxiRideGroupHierarchy.getGroupHierarchy()), groups));
+```
+
+Neither the adapter nor the resolver keeps a copy, so there is no cache to clear after a change.
 
 ## Reaching a workflow module
 

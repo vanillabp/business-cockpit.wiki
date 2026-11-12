@@ -74,7 +74,7 @@ ends the build with a message saying what became of it:
 | `rest.retry.*` | A failed report waits in the outbox and is repeated from there, which `vanillabp.outbox.*` configures |
 | `kafka.group-id-suffix` | It made a consumer group unique, and the adapter only produces |
 | `jwt.hmacSHA256-base64`, `jwt.cookie.*` | Version 1 bound them and read them nowhere, and the cockpit server configures its own tokens |
-| `group-hierarchy-bean-name` | The hierarchy is configuration, and which groups may see a module is answered by the `WorkflowModuleDetailsProvider` bean |
+| `group-hierarchy-bean-name` | Write a fixed hierarchy below `group-hierarchy`. A hierarchy which changes while the application runs comes from a bean of type `WorkflowModuleGroupHierarchy`, found by its type and not by its name, see [Security](Security#a-hierarchy-which-changes-while-the-application-runs). Which groups may see a module is answered by the `WorkflowModuleDetailsProvider` bean |
 | `workerId` | It named the instance a report came from, and the adapter takes the host name for that |
 | `spring.application.name` | Only the Camunda 8 exporter path read it, and that path is gone |
 | `spring.kafka.consumer.*`, `camunda.zeebe.kafka-exporter.topic-name` | Version 1 also consumed a topic a Camunda 8 exporter wrote, and version 2 learns the same from the listeners it puts into the models |
