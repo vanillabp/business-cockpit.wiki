@@ -121,6 +121,10 @@ write different keys keep both. A second open tab does not hear about a change. 
 setting again when it starts. The dev shell has no such paths, so a user interface there keeps its
 settings in memory. Do not use `localStorage` for them.
 
+A user and a person in the GUI API have an id, two display names, an email address and free
+details. They have no picture. If your user interface shows one, your cockpit application serves it
+from an endpoint of its own, and the user interface shows the initials when there is none.
+
 The parts of a workflow module are loaded into its pages. A task opens a form, a case opens a status
 site, and the two lists ask each module for its columns and its cells.
 [User task forms and status sites](User-task-forms-and-status-sites) describes that contract from
