@@ -190,9 +190,11 @@ login token and the user with `UserDetails` and `UserDetailsImpl`. A workflow mo
 So you do not need a shared library of your own for these classes.
 
 The user of a request. The cockpit asks a bean `userDetailsProvider` for the user of every request.
-`container` returns a `JwtUserDetailsProvider`, which reads the user from the login token. Without
-this bean the application does not start, and the failure report shows the three lines to write.
-[Security](Security#logging-in-and-the-token) says when a provider of your own is worth it.
+`container` returns a `JwtUserDetailsProvider`, which reads the user from the login token and the
+groups from your `UserDirectoryService`. Without this bean the application does not start, and the
+failure report shows the three lines to write. The token carries no groups, so the cockpit calls
+`getUser` of your directory on every request. Let the directory cache its users if it asks a
+remote system, see [Security](Security#logging-in-and-the-token).
 
 The two security chains. The library protects neither the user interface's API nor the BPMS API, so
 your application writes both chains:

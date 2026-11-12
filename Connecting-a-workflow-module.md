@@ -251,7 +251,9 @@ It has four parts:
 - `io.vanillabp.cockpit.support.security.jwt` checks the token in the cookie.
   `PassiveJwtSecurityFilter` reads it on every request, and `JwtAuthenticationTokenMapper` turns
   it into a Spring Security authentication. The settings are a `JwtProperties`, with the same
-  `hmacSHA256-base64` key the cockpit signs with.
+  `hmacSHA256-base64` key the cockpit signs with. The token names the user but carries no groups,
+  so the mapper takes a `UserDirectoryService` and asks it for the groups on every request. Your
+  module brings one which knows the same users by the same ids as the cockpit's.
 - `io.vanillabp.cockpit.support.security.usercontext` tells your code who sent the request.
   `UserContext` gives the user's id and details, and `GroupHierarchyResolver` adds the groups your
   module's group hierarchy derives from the ones the user has. `UserDetailsImpl` is a plain
@@ -267,7 +269,7 @@ REST client needs neither.
 
 The setup of the simulator in the cockpit's repository is a working example, in
 [WebSecurityConfiguration](https://github.com/vanillabp/business-cockpit/blob/main/development/simulator/src/main/java/io/vanillabp/cockpit/simulator/config/WebSecurityConfiguration.java).
-It builds the filter, the mapper and the user context as beans, and it puts the filter behind basic
-authentication.
+It builds the directory, the filter, the mapper and the user context as beans, and it puts the
+filter behind basic authentication.
 
 `support` is for Spring Boot. A version for Quarkus is not there yet.

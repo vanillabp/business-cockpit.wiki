@@ -29,35 +29,42 @@ interface's API asks for HTTP basic authentication, and the answer carries a coo
 sends from then on. Every login of an application ends in this cookie. The cookie
 holds a JWT, signed with HMAC-SHA256 and the key `business-cockpit.jwt.hmacSHA256-base64`.
 
-The token says who the user is and which groups they are in. It does not carry fine-grained
-business permissions, and that is on purpose rather than an oversight. A cockpit and its workflow
+The token says who the user is and when they logged in. It carries neither their groups nor
+fine-grained business permissions, and that is on purpose rather than an oversight. A cockpit and its workflow
 modules need many small permissions rather than three roles, and permissions in a token travel in
 every single request. Browsers and proxies cut a header off somewhere around two kilobytes, and they
 disagree about where. So the token carries the identity, and what the user may do is worked out per
 request.
 
-The identity provider is asked while a user logs in, not on every request after that. The groups
-it answers with travel in the token, and every later request reads them from there. A group
-somebody is given or loses in the identity provider therefore reaches the cockpit at that user's
-next login. So it takes at most as long as a login lasts, which the next paragraphs describe.
+The groups come from your user directory, the bean of type `UserDirectoryService`. On every
+request the cockpit calls its `getUser` with the subject of the token and takes the groups from the
+answer. So a group somebody loses in the directory is gone on their next request, not at their next
+login. If the directory keeps a cache, it is gone once the cache expires.
 
-That is what the delivered application does. Its bean `userDetailsProvider` is a
-`JwtUserDetailsProvider`, which is what its name says: it reads the user out of the token and asks
-nobody. Every application writes this bean, because the library brings none, and most of them write
-the same one. An application of your own may answer differently: its `userDetailsProvider` decides
-what a request knows about the person making it. That is the place to reach an identity manager
-directly, when roles have to be current rather than as old as the login.
+The subject of the token is the name of the login. For a login by user name and password that is
+the user name. For a login by OpenID Connect it is the claim Spring Security names the user by,
+`sub` unless you set `user-name-attribute`. Your directory has to know the user by this id. A user
+the directory does not know keeps the login but has no groups, and the log warns about it once a
+minute at most. If `getUser` throws, the request fails and the log shows the error.
 
-If you do that, cache what you resolve. Without a cache every HTTP request becomes a question to the
-identity manager, and a list which loads thirty rows asks thirty times. What has proven itself in
-customer projects: hold a resolved user for up to a day, empty the cache once a night at a quiet
-hour, and keep a way to empty it by hand for the moment somebody's roles change and the change has
-to be seen now. None of this is in the cockpit, it belongs in the provider you write.
+Because `getUser` runs on every request, cache inside the directory when it asks a remote system
+like an identity provider or LDAP. Without a cache, every HTTP request becomes a question to that
+system. Hold a user with its groups for a few minutes: a group taken away is then gone after those
+few minutes at most. The cockpit keeps no cache of its own, it belongs in the directory you write.
+
+The bean `userDetailsProvider` of the delivered application is a `JwtUserDetailsProvider`. It
+reads the user of the request from what the cockpit already found: the id from the token, and the
+groups, the name and the e-mail address from the directory's answer. Every application writes this
+bean, because the library brings none, and nearly all of them write the same one.
+
+A token of a version before 0.9 still carries the groups in the claim `authorities`. It stays
+valid, so nobody is logged out by an update. The claim is not read, and a renewal drops it.
 
 The cookie is `bc` by default, `HttpOnly` always, and the token in it lives twelve hours unless
 `business-cockpit.jwt.cookie.expires-duration` says otherwise. While the user works, the login is
 renewed: a request made when less than half of that time is left gets a new cookie, which lives the
-full twelve hours again. The new token carries the same user and the same groups as the old one.
+full twelve hours again. The new token carries the same user and the same login time as the old
+one.
 The update stream of an open tab does not count as work, so a tab nobody looks at is logged out
 after twelve hours.
 
@@ -81,10 +88,10 @@ deployment writes the key into its configuration once.
 
 A user's groups come from the user directory: whatever answers who a user is says which groups
 they are in. In the demo profile that is the simulator, in a deployment it is your identity
-provider. They are read once, while the user logs in, and written into the token as the claim
-`authorities`.
+provider. They are read on every request, see [Logging in and the token](#logging-in-and-the-token).
+The directory answers the groups the user is assigned to, and nothing more.
 
-Those groups are then widened, on every request rather than once at login. A workflow module may
+Those groups are then widened, on every request as well. A workflow module may
 report a group hierarchy while it registers, saying that one group stands for others:
 
 ```yaml
@@ -155,7 +162,8 @@ into the workflow module.
 So the workflow module is the one which checks. `/wm/**` is not authenticated by the cockpit's own
 filter chain; the module behind it reads the cookie, verifies the signature and builds its own
 security context from it. Today that means the module needs the same HMAC key the cockpit signs
-with, configured in the module and kept in step with the cockpit's. It is the weakest part of this
+with, configured in the module and kept in step with the cockpit's. The token carries no groups, so
+the module also needs a user directory of its own which knows the same users by the same ids. It is the weakest part of this
 design, and it is the reason a module cannot simply be pointed at a different cockpit.
 
 Other ways of signing in are being worked on. The plan is to let the cockpit check tokens the way
@@ -296,8 +304,8 @@ not know yet what they show. Such a request is an event with the type `RELOAD` a
 A stream ends when the token it was opened with expires. The browser then connects again, with the
 cookie it has at that moment, and the new stream gets the rights of that login. If the user has
 worked in the meantime, that cookie holds a renewed token and the new stream simply goes on. This
-is how a new group or a substitute reaches an open tab without a new login, as long as the
-`userDetailsProvider` resolves it. Until the stream ends, it keeps the rights it started with. The
+is how a new group or a substitute reaches an open tab without a new login: the new stream asks
+the user directory again. Until the stream ends, it keeps the rights it started with. The
 browser waits up to 15 seconds before it connects again, and the reload of the new stream catches
 up on what happened in between.
 
