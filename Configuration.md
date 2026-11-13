@@ -234,15 +234,17 @@ own key names. The same walk also knows a place per adapter at every level
 use it yet, so nothing binds those keys today. On Quarkus no configuration mapping declares them, and
 a key below `vanillabp` which no mapping declares ends the startup. Spring Boot does not check for
 unknown keys, so there such a key is ignored without a word. What
-holds for the whole application, which is the transport, the template directory and the two switches, is written once at the top and exists
+holds for the whole application, which is the transport and the two switches, is written once at the top and exists
 nowhere else. There is no global default for what is per module: the modules answer at different
 addresses, so a value written once for all of them would promise something the cockpit cannot keep.
-`initiator-source` is the one key which stands at the top and still means something per module and
+`initiator-source` is a key which stands at the top and still means something per module and
 per workflow, because who answers the initiator is a question about code and not about an address.
+`template-loader-path` is the other one: a module may name the directory of its own templates, and
+the directory at the top is only used for the modules which name none.
 
 A workflow module's own defaults file carries these keys as well, `<workflow-module-id>.yaml` on the classpath
 root or below a directory of the module's name, below everything the application itself writes. That
-is how a module ships a template path only it knows about.
+is how a module ships a template directory only it knows about.
 
 VanillaBP reads nothing below `vanillabp.cockpit` by itself, so the cockpit adapter binds that part
 of the tree. On Quarkus that binding is also what lets the application start: a key below
@@ -269,7 +271,7 @@ the keys of both. These stand below `vanillabp.cockpit`.
 |---|---|
 | `user-tasks-enabled` | `false` stops user tasks from being reported at all |
 | `workflow-list-enabled` | `false` stops workflows from being reported at all |
-| `template-loader-path` | The directory the title templates are loaded from, with `classpath:` or `file:` in front of it, described on [Templates](Templates) |
+| `template-loader-path` | The directory below which every module has its title templates, with `classpath:` or `file:` in front of it. A module's own key and its default directory are described on [Templates](Templates) |
 | `initiator-source` | Who answers the initiator of a report: `by-application` or `system`. It has no default, and an application which reports to the cockpit and leaves it out does not start. [Who caused it](Reporting-workflows-and-user-tasks#who-caused-it-the-initiator) says what each value means |
 | `rest.base-url` | The address of the cockpit server's BPMS API, and with it the choice of REST |
 | `rest.authentication.basic` | `true` sends a basic authentication with every report |
@@ -310,7 +312,8 @@ about.
 | `i18n-languages` | The languages titles are reported in, written as a list |
 | `bpmn-description-language` | The language the names in the BPMN files are written in; mandatory without templates |
 | `group-hierarchy.<group>` | Which groups a group stands for, written as a list. A module whose hierarchy comes from a `WorkflowModuleGroupHierarchy` bean leaves it out, see [Security](Security#a-hierarchy-which-changes-while-the-application-runs) |
-| `template-path` | The segment this module contributes to the template lookup path |
+| `template-path` | The segment this module contributes below `vanillabp.cockpit.template-loader-path` |
+| `template-loader-path` | The directory of this module's templates, with `classpath:` or `file:` in front of it. Without it, and without the key of the application, the templates are looked for in `<workflow-module-id>/business-cockpit-templates` of the classpath, see [Templates](Templates) |
 | `initiator-source` | Who answers this module's initiators, where it differs from the application |
 
 A gap is reported at startup, and every gap of the application is reported in one boot. A workflow

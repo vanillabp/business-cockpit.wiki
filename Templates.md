@@ -3,15 +3,16 @@ looks into. You can set those in your details provider, and then you write one s
 in Java. Templates are the other way: a file per text, rendered from the aggregate, kept out of the
 code.
 
-If you set no title at all and configure no templates, the cockpit shows the name from the BPMN
-file. That works, and for a while it is enough.
+If you set no title at all and your workflow module ships no templates, the cockpit shows the name
+from the BPMN file. That works, and for a while it is enough.
 
 1. [Switching templates on](#switching-templates-on)<br>
-   The one key, and the four spellings it accepts.
+   The directory a module keeps its templates in, and the key which names another one.
 1. [The five templates](#the-five-templates)<br>
    Which file renders which text.
 1. [Where a template is looked for](#where-a-template-is-looked-for)<br>
-   The three directories, most specific first, and what `template-path` changes about them.
+   The three directories below the module's own, most specific first, and what `template-path`
+   changes about them.
 1. [Languages](#languages)<br>
    How one template serves several, and what happens without templates.
 1. [What a template is handed](#what-a-template-is-handed)<br>
@@ -21,17 +22,37 @@ file. That works, and for a while it is enough.
 
 ## Switching templates on
 
-Two things: [Freemarker](https://freemarker.apache.org/) on the classpath, and a directory to load
-from.
+Two things: [Freemarker](https://freemarker.apache.org/) on the classpath, and the templates in the
+directory `<workflow-module-id>/business-cockpit-templates` of the workflow module:
+
+```
+src/main/resources/
+  loan-approval/
+    business-cockpit-templates/
+      workflow-title.ftl
+      task-fulltext-search.ftl
+      LoanApproval/
+        assessRisk/
+          task-title.ftl
+    loan-approval.bpmn
+```
+
+Nothing has to be configured. A workflow module brings everything it needs, and it relies on nothing
+the application configures. So it keeps all of its resources in a directory named after itself,
+the templates included, and an application with several modules gets no clash between them.
+
+A module which keeps its templates somewhere else says so in its own configuration:
 
 ```yaml
 vanillabp:
-  cockpit:
-    template-loader-path: classpath:cockpit-templates
+  workflow-modules:
+    loan-approval:
+      cockpit:
+        template-loader-path: file:/etc/loan-approval/cockpit-templates
 ```
 
-The value says where the directory is. `classpath:cockpit-templates` reads the templates from the
-workflow module itself, `file:/etc/my-application/cockpit-templates` from the file system.
+The value says where the directory is. `classpath:loan-templates` reads the templates from the
+workflow module itself, `file:/etc/loan-approval/cockpit-templates` from the file system.
 `classpath*:` is accepted as well and loads the same templates as `classpath:`, because Freemarker
 asks the class loader per template and that searches every jar anyway.
 
@@ -41,8 +62,25 @@ location, so one text meant two things depending on which side of the cockpit yo
 neither side guesses. The message repeats your value with both prefixes in front of it, so an
 application which upgrades copies the one it meant.
 
-A directory which cannot be read ends the boot as well, with a message naming the key, rather than
-showing up as a missing title once the first task arrives.
+A directory of the file system which cannot be read ends the boot as well, with a message naming the
+key, rather than showing up as a missing title once the first task arrives. A module without the
+default directory is no mistake: it has no templates, and the cockpit shows the BPMN names.
+
+### The directory of the application
+
+`vanillabp.cockpit.template-loader-path` names one directory for the whole application, as version 1
+did. Below it every module has a directory named after its id, or after its `template-path`:
+
+```yaml
+vanillabp:
+  cockpit:
+    template-loader-path: classpath:cockpit-templates
+```
+
+It still works, for every module which does not name a directory of its own. Where it is set, the
+default directory `<workflow-module-id>/business-cockpit-templates` is not looked at. A module which
+moves its templates into the default directory therefore needs the key removed from the
+application, or a `template-loader-path` of its own.
 
 ## The five templates
 
@@ -59,20 +97,25 @@ BPMN name, and the two search texts simply stay empty.
 
 ## Where a template is looked for
 
-Three directories are tried, most specific first, and the first file found wins:
+Three directories below the module's own are tried, most specific first, and the first file found
+wins:
 
 ```
-<workflow-module-id>/<bpmn-process-id>/<task-definition>/task-title.ftl
-<workflow-module-id>/<bpmn-process-id>/task-title.ftl
-<workflow-module-id>/task-title.ftl
+<module directory>/<bpmn-process-id>/<task-definition>/task-title.ftl
+<module directory>/<bpmn-process-id>/task-title.ftl
+<module directory>/task-title.ftl
 ```
 
-Each of the three segments is the id of that level: the workflow module id, the BPMN process id, the
-task definition. So a module which configures nothing keeps its templates in a directory named after
-itself, and a template put directly there serves every process of the module.
+The module directory is `<workflow-module-id>/business-cockpit-templates`, or the directory the
+module names. The other two segments are the id of that level: the BPMN process id and the task
+definition. A template put directly into the module directory serves every process of the module.
+That is where the templates belong which are about no single task: `workflow-title.ftl`,
+`workflow-fulltext-search.ftl`, and a `task-fulltext-search.ftl` which is the same for every task.
+A more specific one, further down, still wins where it exists.
 
-`template-path` renames a segment. It may be given for the module, for one workflow and for one user
-task, which is how two processes share one directory of templates:
+`template-path` renames a segment. It may be given for one workflow and for one user task, which is
+how two processes share one directory of templates. Given for the module, it renames the module's
+directory below the directory of the application, and it means nothing without that key:
 
 ```yaml
 vanillabp:
@@ -90,7 +133,11 @@ vanillabp:
                 template-path: approval
 ```
 
-With that, `task-title.ftl` for the task `approve` of `TaxiRide` is looked for in `rides/taxi/approval`, then in `rides/taxi`, then in `rides`.
+With that and `vanillabp.cockpit.template-loader-path`, `task-title.ftl` for the task `approve` of
+`TaxiRide` is looked for in `rides/taxi/approval`, then in `rides/taxi`, then in `rides`, all below
+the directory of the application. With the default directory instead, it is looked for in
+`taxi-ride/business-cockpit-templates/taxi/approval`, then in `.../taxi`, then in the module
+directory itself.
 
 ## Languages
 
@@ -104,8 +151,8 @@ user typed, not a text a user reads, so a second copy of it in another language 
 index bigger.
 
 Without templates the cockpit reports the names written in the BPMN files. Those names exist in one
-language, and `bpmn-description-language` says which. That is why the key is mandatory when you
-configure no templates and optional when you do.
+language, and `bpmn-description-language` says which. That is why the key is mandatory for a module
+without templates and optional for one with them.
 
 ## What a template is handed
 
