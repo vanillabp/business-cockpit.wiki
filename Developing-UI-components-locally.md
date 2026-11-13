@@ -168,6 +168,22 @@ java -Dspring.datasource.url="jdbc:h2:file:./dev-shell-simulator.h2;DB_CLOSE_ON_
 The drop-downs then also hold tasks and cases which are gone from your application and from the
 engine. Delete the file when that starts confusing you.
 
+### What your module reports beyond the official API
+
+A report about a user task carries more than the official API shows: who must not work on the task
+(`excludedCandidateUsers`), who may see it although he is no candidate (`admittedUsers`), and how
+notifications are delivered (`notificationDelivery`). The cockpit uses these values itself and sends
+none of them to a user interface. To see what your module reports, ask the simulator for the last
+report about a task:
+
+```shell
+curl http://localhost:8079/simulator-api/usertask/<user-task-id>/report
+```
+
+The answer is the last report which created, updated or ended the task, exactly as your module sent
+it. A suspension or an activation does not replace it. A test of your module can read it the same
+way. No cockpit answers this path, only the simulator.
+
 ## The proxy your dev server needs
 
 The dev shell asks for two paths, and your dev server has to forward both to the simulator:
