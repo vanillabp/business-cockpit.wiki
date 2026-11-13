@@ -53,7 +53,7 @@ Because `getUser` runs on every request, cache inside the directory when it asks
 like an identity provider or LDAP. Without a cache, every HTTP request becomes a question to that
 system. Hold a user with its groups for a few minutes: a group taken away is then gone after those
 few minutes at most. The cockpit keeps no cache of its own, it belongs in the directory. The
-directories the cockpit brings for Keycloak and LDAP cache on their own, see
+directories the cockpit brings for Keycloak and LDAP cache on their own, until the next night, see
 [A user directory for Keycloak or LDAP](#a-user-directory-for-keycloak-or-ldap).
 
 The bean `userDetailsProvider` of the delivered application is a `JwtUserDetailsProvider`. It
@@ -496,13 +496,52 @@ well if there is no directory at all. Each message says what to do.
 The next start tells you every value the chosen directory still needs, all in one message, each with
 a line to copy. So you can start with the property above and follow the messages.
 
-Both directories keep a user with its groups for five minutes. A group taken away is gone after five
-minutes at most.
+Both directories keep a user with its groups for 14 hours, and they forget every user each night at
+2 a.m., in the time zone of the server. So the directory is asked about once per user and day, and a
+group given or taken away counts the next day at the latest. A locked account ends earlier, because
+the login is not refreshed any more once the identity provider refuses it.
 
 | Key | Default | What it does |
 |---|---|---|
 | `business-cockpit.user-directory.type` | none | `keycloak` or `ldap` |
-| `business-cockpit.user-directory.cache-duration` | `PT5M` | How long a user is kept with its groups. `0` asks the directory on every request |
+| `business-cockpit.user-directory.cache-duration` | `PT14H` | How long a user is kept with its groups. `0` asks the directory on every request |
+| `business-cockpit.user-directory.cache-clear-cron` | `0 0 2 * * *` | When every user is forgotten, a cron expression of Spring with six fields. `-` switches this off |
+
+A wrong value of these keys stops the start, and the message shows a line to copy.
+
+### Emptying the cache at once
+
+Sometimes a change has to count before the next night, for example a group taken away from somebody
+who left. For this the cockpit has an actuator endpoint, `userdirectorycache`. A `DELETE` on it
+forgets every user, and each user is read from the directory again at the next request:
+
+```shell
+curl -X DELETE https://cockpit.example.com/actuator/userdirectorycache
+```
+
+The answer is `204 No Content`, and the log says how many users were forgotten. The endpoint is
+there only if your application has Spring Boot Actuator and exposes it. The cockpit does not bring
+Actuator along:
+
+```xml
+<dependency>
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-starter-actuator</artifactId>
+</dependency>
+```
+
+```yaml
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, userdirectorycache
+```
+
+Protect it like every other actuator endpoint of your application. The two security chains of the
+cockpit do not cover `/actuator`. Either put the management side on a port of its own which only
+operations reaches, `management.server.port`, or write a security chain for `/actuator/**` which
+lets only operations in.
 
 What both directories do with a question:
 
