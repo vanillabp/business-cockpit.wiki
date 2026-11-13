@@ -273,6 +273,26 @@ Two setters on the prefilled object decide who may open the case: `setAccessible
 `setAccessibleToGroups`. A case which names neither is open to everybody who may use the cockpit.
 [Security](Security) says what that means for the list and for the status site.
 
+## The reason somebody cancelled a case
+
+A case which ends on a path of your model is completed, also where that path means "the customer
+withdrew". Your aggregate says what the outcome was. A case is cancelled where somebody stops it in
+the engine, for example an operator in the Camunda web application. Then the process did not end
+the way the model says.
+
+Somebody who cancels a process instance in Camunda 7 can give a reason. The adapter puts it into
+the comment of the prefilled details: of the case, and of every user task the cancellation takes
+away. Your method sees it with `getComment()` and the cockpit stores it unless you change it.
+
+- Call `setComment` to replace it with a text of your own.
+- Return an object of your own whose `getComment()` is `null`, and the reason stays.
+- A text the engine writes on its own is no reason a person gave and is not passed on. A boundary
+  event or an event subprocess which takes a task away is such a case, and so is a cancellation
+  without a reason.
+
+Camunda 8 and the Process-Engine-API have no such reason, so there the comment stays empty until
+your method sets one.
+
 ## Business data in a list column
 
 Both details objects carry a `details` map, and that map is what a list column reads. The key is the
