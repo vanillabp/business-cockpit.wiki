@@ -168,6 +168,30 @@ java -Dspring.datasource.url="jdbc:h2:file:./dev-shell-simulator.h2;DB_CLOSE_ON_
 The drop-downs then also hold tasks and cases which are gone from your application and from the
 engine. Delete the file when that starts confusing you.
 
+### Extending the simulator
+
+A project which needs more than the simulator answers, for example a few endpoints of its own,
+extends it with an application of its own:
+
+```java
+@SpringBootApplication
+@EnableConfigurationProperties(Properties.class)
+@ComponentScan(basePackageClasses = { SimulatorApplication.class, DevShellSimulator.class })
+public class SimulatorApplication extends DevShellSimulator {
+
+  public static void main(String[] args) {
+    SpringApplication.run(SimulatorApplication.class, args);
+  }
+
+}
+```
+
+The simulator brings its defaults in `dev-shell-simulator-defaults.yaml`, not in an
+`application.yaml`: the port 8079, the H2 data source, the schema update and the key of the login
+token. They count for your application as well, with the lowest priority. So your own
+`application.yaml` names only what you want different, and the users. Nothing has to be copied, and a
+default changed in a later release of the simulator reaches your application.
+
 ### What your module reports beyond the official API
 
 A report about a user task carries more than the official API shows: who must not work on the task
