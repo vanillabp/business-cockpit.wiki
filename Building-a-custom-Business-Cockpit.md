@@ -179,7 +179,7 @@ the profile `local` in `container`, and they fetch their users from the dev shel
 application answers this from wherever your users really live. Without it, nobody can log in.
 There are three beans. A `UserDirectoryService` finds users for a search, lists all users and gets
 one user by id. The interface is `io.vanillabp.cockpit.support.security.usercontext.UserDirectoryService`
-in the artifact `support`, so a workflow module can use it too. Your directory can return
+in the artifact `business-cockpit-spring-boot-support`, so a workflow module can use it too. Your directory can return
 `UserDetailsImpl` from the same package, a plain implementation of `UserDetails`. A
 `PersonAndGroupApiMapper` and a `PersonAndGroupMapper` turn users and groups into what the API
 answers and what the cockpit stores.

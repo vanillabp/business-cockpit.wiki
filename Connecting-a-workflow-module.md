@@ -65,7 +65,8 @@ built for.
 ```
 
 Is your workflow module a library of its own, which another application runs? Then it compiles
-against [`support`](#what-a-module-takes-from-support), and `support` alone is enough for that. It
+against [`support`](#what-a-module-takes-from-support), the artifact
+`business-cockpit-spring-boot-support`, and `support` alone is enough for that. It
 brings `spi-for-java` as well. The cockpit adapter is what sends the reports, so the module needs it
 to run. It takes the adapter in test scope for its own tests, and the application which runs the
 module adds the adapter as shown above.
@@ -73,7 +74,7 @@ module adds the adapter as shown above.
 ```xml
 <dependency>
   <groupId>io.vanillabp.businesscockpit</groupId>
-  <artifactId>support</artifactId>
+  <artifactId>business-cockpit-spring-boot-support</artifactId>
   <version>0.9.0-SNAPSHOT</version>
 </dependency>
 <dependency>
@@ -225,7 +226,8 @@ is the next page.
 
 ## What a module takes from `support`
 
-`support` holds what the cockpit and a workflow module both need. With `support` as its only
+`support` holds what the cockpit and a workflow module both need. On Spring Boot its artifact is
+`io.vanillabp.businesscockpit:business-cockpit-spring-boot-support`. With `support` as its only
 dependency, a workflow module compiles. So you do not need a shared library of your own for the
 cockpit and your modules.
 
@@ -237,12 +239,12 @@ itself. The classes for that are in `support` as well, and the cockpit uses them
 ```xml
 <dependency>
   <groupId>io.vanillabp.businesscockpit</groupId>
-  <artifactId>support</artifactId>
+  <artifactId>business-cockpit-spring-boot-support</artifactId>
   <version>0.9.0-SNAPSHOT</version>
 </dependency>
 ```
 
-It has four parts:
+It has five parts:
 
 - `io.vanillabp.spi.cockpit` comes from `io.vanillabp.businesscockpit:spi-for-java`, which `support`
   depends on. It holds the annotations and types your business code reports with, see
@@ -258,6 +260,12 @@ It has four parts:
   `UserContext` gives the user's id and details, and `GroupHierarchyResolver` adds the groups your
   module's group hierarchy derives from the ones the user has. `UserDetailsImpl` is a plain
   implementation of `UserDetails`, for code which builds the details of a user itself.
+- `io.vanillabp.cockpit.support.usertask` holds the two exceptions a form of your module needs.
+  Throw `BcUnknownTaskException` when the task id of a request does not belong to the workflow, and
+  `BcTaskNotOpenException` when the task was completed or canceled already, for example because the
+  form was sent twice. `BcUserTaskExceptionHandler` answers them with `404 Not Found` and
+  `409 Conflict`, and sends the message as plain text, so the form can show it. Add it to one of your
+  configurations with `@Import(BcUserTaskExceptionHandler.class)`. Nothing registers it on its own.
 - `io.vanillabp.cockpit.support.rest` is a REST client built on OpenFeign and OkHttp, with retries,
   a proxy, a trust store and bearer or OAuth authentication. Use it to call the API of your BPMS or
   of the cockpit.
@@ -272,4 +280,4 @@ The setup of the simulator in the cockpit's repository is a working example, in
 It builds the directory, the filter, the mapper and the user context as beans, and it puts the
 filter behind basic authentication.
 
-`support` is for Spring Boot. A version for Quarkus is not there yet.
+`business-cockpit-spring-boot-support` is for Spring Boot. A version for Quarkus is not there yet.
