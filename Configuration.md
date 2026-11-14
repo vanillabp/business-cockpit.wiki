@@ -232,8 +232,8 @@ walks the levels of every plug-in the same way. The cockpit hands it these secti
 own key names. The same walk also knows a place per adapter at every level
 (`vanillabp.adapters.<adapter-id>.cockpit.<key>` and the same below a workflow module). The cockpit does not
 use it yet, so nothing binds those keys today. On Quarkus no configuration mapping declares them, and
-a key below `vanillabp` which no mapping declares ends the startup. Spring Boot does not check for
-unknown keys, so there such a key is ignored without a word. What
+a key below `vanillabp` which no mapping declares ends the startup. On Spring Boot the cockpit
+adapter does not refuse these places yet, so there such a key is ignored without a word. What
 holds for the whole application, which is the transport and the two switches, is written once at the top and exists
 nowhere else. There is no global default for what is per module: the modules answer at different
 addresses, so a value written once for all of them would promise something the cockpit cannot keep.
@@ -249,7 +249,11 @@ is how a module ships a template directory only it knows about.
 VanillaBP reads nothing below `vanillabp.cockpit` by itself, so the cockpit adapter binds that part
 of the tree. On Quarkus that binding is also what lets the application start: a key below
 `vanillabp` which nothing declares ends the build there, so a misspelled key is named, together with
-the key it was nearest to or with what became of it. Spring Boot ignores such a key.
+the key it was nearest to or with what became of it. Spring Boot binds around such a key, so there
+the cockpit adapter checks the keys of its sections itself while the application starts, and the
+start ends with the same message. It checks the configuration files, a workflow module's own file,
+the command line and the system properties. It does not check environment variables. A key in
+camel case, like `baseUrl`, counts as the same key as `base-url`, because Spring Boot binds both.
 
 On Spring Boot your IDE knows these keys. The jar of the cockpit adapter describes every key below
 `vanillabp.cockpit`, with its default and what it does, so the IDE offers it in `application.yaml`.

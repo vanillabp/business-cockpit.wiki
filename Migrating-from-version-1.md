@@ -84,8 +84,7 @@ Three keys are not version 1's. `kafka.bootstrap-servers` and `kafka.properties.
 own producer now, and does so on both platforms. `process-engine-api.remembered-user-tasks` comes
 with the Process-Engine-API integration and does nothing on another engine.
 
-On Spring Boot a key which is gone is simply ignored, so check by hand rather than waiting for a
-message.
+A key which is gone ends the start on both platforms, and the message says what became of it.
 
 ## What behaves differently
 
