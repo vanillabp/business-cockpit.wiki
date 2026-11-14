@@ -121,6 +121,14 @@ write different keys keep both. A second open tab does not hear about a change. 
 setting again when it starts. The dev shell has no such paths, so a user interface there keeps its
 settings in memory. Do not use `localStorage` for them.
 
+Where the groups and rights of the user come from is at the cockpit as well, at
+`/gui/api/v1/app/current-user/group-hierarchy`. It lists the groups the organisation gives the user,
+and for each workflow module with a group hierarchy the entries of the user's groups, with their
+targets. A menu can show it as an overview of the user's rights. Each workflow module is named by
+its id. The dev shell has no such path, because the overview belongs to the frame of the cockpit
+and not to a component of a module. [Security](Security#groups-and-how-they-grow) says what a
+group hierarchy is.
+
 A user and a person in the GUI API have an id, two display names, an email address and free
 details. They have no picture. If your user interface shows one, your cockpit application serves it
 from an endpoint of its own, and the user interface shows the initials when there is none.

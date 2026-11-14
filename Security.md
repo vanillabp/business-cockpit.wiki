@@ -151,6 +151,12 @@ The cockpit puts the resolved groups into the security context as Spring Securit
 which the next section describes. `GroupHierarchyResolver` of the module `support` is the class
 which resolves groups with a hierarchy there.
 
+Users often do not know why they may do something, or why not. A user interface can ask
+`GET /gui/api/v1/app/current-user/group-hierarchy` and show it. The answer is about the user
+signed in only: the groups the user directory gives them, and for each workflow module with a
+hierarchy the entries of the groups they have. So for every group and permission the user sees
+which group gives it, and whether that group comes from the organisation.
+
 ### A hierarchy which changes while the application runs
 
 Usually the hierarchy is configuration. Sometimes it has to change while the application runs.
@@ -431,7 +437,7 @@ cookie the rest of the cockpit reads.
 
 Take the matchers of `WebSecurityConfiguration` as they are, and do not widen one. The matcher of
 the current user takes `/gui/api/v1/app/current-user` and nothing below it. Below it are the
-settings of the user, and they need a login. A chain which opens
+settings of the user and where the rights of the user come from, and they need a login. A chain which opens
 `/gui/api/v1/app/current-user/**` lets a request without a login through to the controller, and
 only the controller still stops it.
 
