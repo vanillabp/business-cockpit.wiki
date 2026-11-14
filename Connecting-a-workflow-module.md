@@ -217,8 +217,8 @@ are generated from an OpenAPI specification, so a module implements the parts it
 leaves the rest.
 
 Two of them matter to most applications. One says which groups may see this workflow module at all,
-which is what the `WorkflowModuleDetailsProvider` bean answers, described on
-[Reporting workflows and user tasks](Reporting-workflows-and-user-tasks). The other serves the user
+which is what the `WorkflowModuleDetailsProvider` bean answers, described in
+[Who sees which workflow module](Security#who-sees-which-workflow-module). The other serves the user
 interface of the module, which the cockpit's proxy forwards to.
 
 Everything else the cockpit knows about your tasks and cases it knows because you reported it. That

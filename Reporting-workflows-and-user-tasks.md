@@ -536,18 +536,7 @@ like and what to do with it.
 
 ## Who may see a workflow module
 
-One bean answers whether a workflow module shows up for a user at all:
-
-```java
-public interface WorkflowModuleDetailsProvider {
-    String getWorkflowModuleId();
-    List<String> getAccessibleToGroups();
-}
-```
-
-The user interface asks the cockpit which workflow modules it may load parts from, and this is the
-rule applied to that list. A module a user may not see is not loaded, so nothing that module
-contributes to the cockpit's own screens appears for them.
-
-It says nothing about the two lists. Whether a user sees a task or a case is decided per task and
-per case, from what you reported about them, and that is described on [Security](Security).
+One bean says which groups may see a workflow module at all: a class of yours which implements
+`WorkflowModuleDetailsProvider`, with the id of the module and the groups. What it decides, and
+what it does not decide, is described in
+[Who sees which workflow module](Security#who-sees-which-workflow-module).

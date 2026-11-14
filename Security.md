@@ -13,6 +13,8 @@ the last section describes.
    Where a user's groups come from, and what a workflow module adds to them.
 1. [Reaching a workflow module](#reaching-a-workflow-module)<br>
    The proxy path, what travels with a request, and what the module has to do with it.
+1. [Who sees which workflow module](#who-sees-which-workflow-module)<br>
+   The list of modules a user interface loads its own parts from, and what it does not decide.
 1. [Who sees which workflow](#who-sees-which-workflow)<br>
    The rule the delivered workflow list applies, and what a detail view answers.
 1. [Who sees which user task](#who-sees-which-user-task)<br>
@@ -237,6 +239,44 @@ release brings that is still open.
 
 A module which checks nothing is reachable by every logged-in user of the cockpit, whatever the
 lists show them.
+
+## Who sees which workflow module
+
+The cockpit keeps a list of the workflow modules which registered with it. A user interface reads
+it with `GET /gui/api/v1/workflow-module`, and one module with `GET /gui/api/v1/workflow-module/{id}`.
+Both answer only the modules the user may see.
+
+The list exists for the parts of a module which belong to no user task and no case. A form belongs
+to its task, and a page to its case, so the user interface knows which module to ask. A button in
+the header of the cockpit, or a page of a module with its entry in the menu, belongs to no task and
+no case. So a user interface asks every module in the list for such parts, and only the modules in
+the list. A module the user may not see adds nothing to the user interface, and the browser does
+not even load its files for that. Which extension points a user interface has is up to the cockpit
+an organisation generates. The blueprint
+[`cockpit-header-extension`](https://github.com/vanillabp-blueprints/cockpit-header-extension-backend-springboot)
+shows a workflow module with a button in the header.
+
+The module decides who may see it, with one bean:
+
+```java
+public interface WorkflowModuleDetailsProvider {
+    String getWorkflowModuleId();
+    List<String> getAccessibleToGroups();
+}
+```
+
+The cockpit adapter asks the bean when it registers the module, and the registration carries the
+groups. A member of one of these groups sees the module. A module without such a bean, or with an
+empty list, is seen by everybody. There is one bean per module, and two beans for the same module
+stop the application from starting. The workflow module may bring the bean itself, so the
+application does not have to know about it.
+
+The bean decides nothing else. It does not decide about the task list and the case list. Whether a
+user sees a task or a case is decided for each of them, from what was reported about it, see the
+next two sections. So a user who may not see a module may still see its tasks and cases. And it
+does not protect the module. The proxy path `/wm/<workflow-module-id>/` does not ask for the groups,
+so a user who knows an address of the module reaches it, and the module checks the request itself,
+see [Reaching a workflow module](#reaching-a-workflow-module).
 
 ## Who sees which workflow
 
