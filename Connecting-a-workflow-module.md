@@ -255,7 +255,9 @@ It has five parts:
   it into a Spring Security authentication. The settings are a `JwtProperties`, with the same
   `hmacSHA256-base64` key the cockpit signs with. The token names the user but carries no groups,
   so the mapper takes a `UserDirectoryService` and asks it for the groups on every request. Your
-  module brings one which knows the same users by the same ids as the cockpit's.
+  module brings one which knows the same users by the same ids as the cockpit's. Let it cache the
+  users if it asks a remote system. If the bean is missing, the start fails and says which bean to
+  add.
 - `io.vanillabp.cockpit.support.security.usercontext` tells your code who sent the request.
   `UserContext` gives the user's id and details, and `GroupHierarchyResolver` adds the groups your
   module's group hierarchy derives from the ones the user has. `UserDetailsImpl` is a plain
