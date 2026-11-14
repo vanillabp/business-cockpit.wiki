@@ -68,6 +68,13 @@ The second change of this release is the split: `container` used to be both the 
 application, and a derived application now depends on `business-cockpit` instead.
 [Building a custom Business Cockpit](Building-a-custom-Business-Cockpit) describes what that means.
 
+The split takes one thing away quietly. The five concrete controllers of the lists stayed in
+`container`. An application which relied on them starts, and its lists stay empty. The abstract
+controllers changed as well: a subclass answers one question, who may see what, with a visibility.
+The old hooks for each read and each action are gone.
+[The controllers you write yourself](Building-a-custom-Business-Cockpit#the-controllers-you-write-yourself)
+shows the five, and the file `UPGRADE.md` of the repository lists every change from 0.4.x on.
+
 There is a skill for this upgrade, `business-cockpit-upgrade-to-blocking` in the
 [skills repository](https://github.com/vanillabp/skills). It surveys an application first and
 reports what it found before it changes anything, which is the useful part: the compiler finds the
