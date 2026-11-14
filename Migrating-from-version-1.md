@@ -79,10 +79,9 @@ ends the build with a message saying what became of it:
 | `spring.application.name` | Only the Camunda 8 exporter path read it, and that path is gone |
 | `spring.kafka.consumer.*`, `camunda.zeebe.kafka-exporter.topic-name` | Version 1 also consumed a topic a Camunda 8 exporter wrote, and version 2 learns the same from the listeners it puts into the models |
 
-Three keys are not version 1's. `kafka.bootstrap-servers` and `kafka.properties.*` are what version
+Two keys are not version 1's. `kafka.bootstrap-servers` and `kafka.properties.*` are what version
 1 took from `spring.kafka.bootstrap-servers` and `spring.kafka.producer.*`: the adapter builds its
-own producer now, and does so on both platforms. `process-engine-api.remembered-user-tasks` comes
-with the Process-Engine-API integration and does nothing on another engine.
+own producer now, and does so on both platforms.
 
 A key which is gone ends the start on both platforms, and the message says what became of it.
 

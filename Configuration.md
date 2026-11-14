@@ -229,11 +229,7 @@ vanillabp.workflow-modules.<workflow-module-id>.workflows.<bpmn-process-id>.user
 The most specific value wins per key. What a user task says beats what its workflow says, and what a
 workflow says beats what its workflow module says. That order is not the cockpit's own. VanillaBP
 walks the levels of every plug-in the same way. The cockpit hands it these sections and keeps its
-own key names. The same walk also knows a place per adapter at every level
-(`vanillabp.adapters.<adapter-id>.cockpit.<key>` and the same below a workflow module). The cockpit does not
-use it yet, so nothing binds those keys today. On Quarkus no configuration mapping declares them, and
-a key below `vanillabp` which no mapping declares ends the startup. On Spring Boot the cockpit
-adapter does not refuse these places yet, so there such a key is ignored without a word. What
+own key names. What
 holds for the whole application, which is the transport and the two switches, is written once at the top and exists
 nowhere else. There is no global default for what is per module: the modules answer at different
 addresses, so a value written once for all of them would promise something the cockpit cannot keep.
@@ -246,14 +242,49 @@ A workflow module's own defaults file carries these keys as well, `<workflow-mod
 root or below a directory of the module's name, below everything the application itself writes. That
 is how a module ships a template directory only it knows about.
 
+### The place per adapter
+
+The same walk also knows a place per adapter at every level:
+
+```
+vanillabp.adapters.<adapter-id>.cockpit.<key>
+vanillabp.workflow-modules.<workflow-module-id>.adapters.<adapter-id>.cockpit.<key>
+vanillabp.workflow-modules.<workflow-module-id>.workflows.<bpmn-process-id>.adapters.<adapter-id>.cockpit.<key>
+vanillabp.workflow-modules.<workflow-module-id>.workflows.<bpmn-process-id>.tasks.<task>.adapters.<adapter-id>.cockpit.<key>
+```
+
+Only the cockpit adapter of one BPMS writes keys there, and only the keys that BPMS needs. The
+connection, the credentials and the client are never among them. The cockpit adapter uses the
+BPMS adapter's own configuration for those, so you write them once, at the BPMS adapter. The page of
+each cockpit adapter lists its keys and the levels at which it reads them.
+
+The keys on this page are not read per adapter. During a migration two BPMS run the same workflow,
+and the cockpit has to show it the same way for both. So `vanillabp.adapters.<adapter-id>.cockpit.template-path`
+does not work. Write the key at the place this page names.
+
+### A key nobody reads ends the start
+
 VanillaBP reads nothing below `vanillabp.cockpit` by itself, so the cockpit adapter binds that part
-of the tree. On Quarkus that binding is also what lets the application start: a key below
-`vanillabp` which nothing declares ends the build there, so a misspelled key is named, together with
-the key it was nearest to or with what became of it. Spring Boot binds around such a key, so there
-the cockpit adapter checks the keys of its sections itself while the application starts, and the
-start ends with the same message. It checks the configuration files, a workflow module's own file,
-the command line and the system properties. It does not check environment variables. A key in
-camel case, like `baseUrl`, counts as the same key as `base-url`, because Spring Boot binds both.
+of the tree. It also checks every key in the cockpit's sections and at the place per adapter,
+on Spring Boot while the application starts, and on Quarkus while the application is built. A key
+which nobody reads there ends the start, and the message says what to do:
+
+- a misspelled key is named, together with the key it was nearest to;
+- a key of version 1 is named, together with what became of it;
+- a key of this page written at the place per adapter is named, together with the place it belongs
+  to;
+- a key the cockpit adapter of that BPMS does not know is named, together with the keys it knows;
+- a key of the cockpit adapter of one BPMS written at a level where that adapter does not read it is
+  named, together with the keys to write instead. This message has the same words VanillaBP uses
+  for its own keys at the wrong level.
+
+On Spring Boot the check reads the configuration files, a workflow module's own file, the command
+line and the system properties. It does not check environment variables. A key in camel case, like
+`baseUrl`, counts as the same key as `base-url`, because Spring Boot binds both.
+
+On Quarkus a key below `vanillabp` which no configuration mapping declares ends the start anyway.
+The check adds which key was meant. It only sees the configuration of the build. An environment
+variable of the container is left to Quarkus and its own message.
 
 On Spring Boot your IDE knows these keys. The jar of the cockpit adapter describes every key below
 `vanillabp.cockpit`, with its default and what it does, so the IDE offers it in `application.yaml`.
@@ -293,7 +324,6 @@ the keys of both. These stand below `vanillabp.cockpit`.
 | `kafka.topics.workflow` | The topic workflow reports go to |
 | `kafka.topics.workflow-module` | The topic a module registers itself on |
 | `kafka.properties.<name>` | Any further producer setting, handed to the Kafka client unchanged |
-| `process-engine-api.remembered-user-tasks` | How many user tasks the Process-Engine-API half holds between a delivery and its dispatch |
 
 The client credentials flow describes its own connection: `connect-timeout`, `read-timeout`,
 `verify-ssl`, `ssl-truststore-filename`, `ssl-truststore-password` and `proxy.*` below
