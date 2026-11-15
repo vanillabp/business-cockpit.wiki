@@ -380,13 +380,10 @@ you want when your own application already sends a message about this task.
 
 How these fit together in a running application is easier to read as code than as a list. The
 blueprint
-[blueprint-workflowmodule-springboot-standalone-businesscockpit](https://github.com/vanillabp/blueprint-workflowmodule-springboot-standalone-businesscockpit)
-is a workflow module wired to a cockpit end to end. It is built on the version 1 adapters, so take
-it as the shape of such an application rather than as code to copy;
-[Migrating from version 1](Migrating-from-version-1) says what differs.
-
-Which of them to reach for in which situation is not written down anywhere yet, and the patterns
-people have arrived at over the years live in their heads.
+[cockpit-organizing-usertasks](https://github.com/vanillabp-blueprints/cockpit-organizing-usertasks-springboot)
+fills every one of these fields in one workflow module, and its README says which field answers which
+question: who caused the task, who may take it, who must not, who hears about it, and by when it is
+due.
 
 ## Who caused it: the initiator
 
@@ -457,8 +454,10 @@ the cockpit reports its end without details, no provider runs, and that one repo
 whatever the key says. An end has to be reported, and a configuration cannot answer for an event
 nobody was asked about.
 
-How an application carries the user from its own request into the aggregate is a pattern of its own,
-and a blueprint about organizing user tasks is being written for it.
+How an application carries the user from its own request into the aggregate is a pattern of its own.
+The blueprint
+[cockpit-organizing-usertasks](https://github.com/vanillabp-blueprints/cockpit-organizing-usertasks-springboot#who-caused-this-the-initiator)
+shows it in the section "Who caused this? The initiator".
 
 ## Reporting a change from your own code
 
