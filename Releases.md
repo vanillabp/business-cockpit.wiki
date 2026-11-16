@@ -90,8 +90,8 @@ move from VanillaBP 1 to VanillaBP 2.
 
 For a derived cockpit there are three things. The first can wait. `BusinessCockpitApplication` is
 deprecated: the cockpit now arrives through auto-configuration, so there is nothing left to extend.
-The class is empty and stays until 1.0, so an application which still extends it compiles and
-behaves as before. Drop the `extends` and you are done, see
+The class is empty. It stays in 1.0 and goes away in a release after 1.0, so an application which
+still extends it compiles and behaves as before. Drop the `extends` and you are done, see
 [Building a custom Business Cockpit](Building-a-custom-Business-Cockpit#setting-the-application-up).
 The same page lists the four Spring annotations which the cockpit now switches on for your whole
 application from the auto-configuration, each of which says so in the log on every start.
@@ -120,11 +120,6 @@ carries no prefix ends the boot, and the message repeats it with both prefixes s
 long. The gain is the other half: the notification templates may now come from a directory of the
 file system, so an operator changes the wording of a mail without a new build.
 [Configuration](Configuration#titles-live-updates-and-e-mails) has both keys.
-
-### Up to 1.0
-
-Released with VanillaBP 2.0. `BusinessCockpitApplication` is removed here, so an application which
-still names it has to drop the `extends` before this step.
 
 What is still open before it is written down where it belongs: a written description of what a cockpit
 user interface has to do, described under

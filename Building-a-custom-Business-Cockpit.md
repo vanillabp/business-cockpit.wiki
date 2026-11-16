@@ -99,7 +99,7 @@ profile for its demo setup, so it is the shortest example there is.
 There used to be a base class, `io.vanillabp.cockpit.BusinessCockpitApplication`, and an application
 got the cockpit by extending it. The class is still there and it is empty now, so an application
 which still names it compiles and behaves as it did. Drop the `extends` when you touch the class
-next; it goes away with 1.0, which [Releases](Releases) says as well.
+next; it goes away in a release after 1.0, which [Releases](Releases) says as well.
 
 ## What it switches on for your whole application
 
