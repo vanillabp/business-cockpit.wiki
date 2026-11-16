@@ -389,8 +389,7 @@ For a person, `initiator` holds their id. A page which shows one task or case us
 user that somebody else changed what they are looking at: the kind is `USER` and the id is not
 theirs. A change by the system or by the cockpit is not shown that way. A list still loads again
 and marks the rows which changed, whoever made the change. If several changes of one entity arrive
-at once, they name who made the latest. The event names only the id, which the person can see in
-the task or case anyway.
+at once, they name who made the latest.
 
 A stream gets a change in two cases:
 
