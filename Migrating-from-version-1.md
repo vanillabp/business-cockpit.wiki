@@ -42,7 +42,7 @@ contracts, so a cockpit and a workflow module of different versions still unders
 
 Version 1 was an artifact of the cockpit repository, one per BPMS, together with the
 `adapters-commons` it depended on. Those artifacts are maintained for the 0.8.x line. They are not
-part of 0.9.0 any more.
+part of 1.0.
 
 Version 2 has a repository per BPMS, and one artifact per platform in each of them:
 
@@ -168,7 +168,7 @@ An application which reports its own way configures neither `vanillabp.cockpit.r
 ## Where the version 1 documentation lives
 
 In the history of the [cockpit repository](https://github.com/vanillabp/business-cockpit). The
-version 1 adapters were documented in the README files below `adapters/`, and 0.9.0 removed that
+version 1 adapters were documented in the README files below `adapters/`, and the work for 1.0 removed that
 directory from the main branch. Read those files at the
 [0.4.0 tag](https://github.com/vanillabp/business-cockpit/tree/0.4.0/adapters), the last release
 which carried them, or on the branch of the 0.8.x line. They are not copied into this wiki,

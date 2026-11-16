@@ -166,7 +166,7 @@ for a user name and a password. Take `test` and `test`. Every user of the local 
 password `test`, which is one of the reasons this profile is for a demo and not for a deployment.
 What you see then are two empty lists. Nothing has been reported yet.
 
-A jar of 0.9.0 or later has no user interface, see [Releases](Releases#up-to-090). Its APIs answer
+A jar of 1.0.0 or later has no user interface, see [Releases](Releases#up-to-100). Its APIs answer
 at the same address and take the same login.
 
 ## What the first start tells you

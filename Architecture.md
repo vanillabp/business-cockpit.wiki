@@ -301,7 +301,7 @@ virtual thread while they are open. A second scheduled task decides which of tho
 concerns. It reads the changed documents once and decides for every stream in memory, so the load on
 MongoDB does not grow with the number of open browser tabs.
 
-The cockpit delivers no user interface since 0.9.0. The one it delivered before is a React
+From 1.0 on the cockpit delivers no user interface. The one it delivered before is a React
 application in the Git history of the cockpit repository. It uses the components of the NPM package
 `@vanillabp/bc-ui`, and a workflow module's own parts use `@vanillabp/bc-shared`, which both sides
 share. It is also the part which fits an organisation least well. Every company brings its own

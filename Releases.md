@@ -20,8 +20,7 @@ step on the way there.
 | 0.4.x | Spring Boot 4.1 and Java 21, still reactive |
 | 0.5 to 0.7 | Held free. Nothing is released here except further work on the reactive line |
 | 0.8.0 | The blocking backend: Spring MVC on virtual threads. The cockpit is split into a library and a container |
-| 0.9.0 | VanillaBP 2. The version 1 adapters are removed, and the cockpit adapters move to a repository per BPMS |
-| 1.0 | Released together with VanillaBP 2.0 |
+| 1.0 | VanillaBP 2, released together with VanillaBP 2.0. The version 1 adapters are removed, and the cockpit adapters move to a repository per BPMS |
 
 The gap between 0.4 and 0.8 is deliberate. The reactive line may still need releases for
 applications which are not ready to move, and those get the numbers in between. So a version in that
@@ -32,7 +31,7 @@ range is a source of the upgrade to 0.8.0, never a target.
 | Your workflow module runs on | Use the cockpit adapters of |
 |---|---|
 | VanillaBP 1 | The version 1 adapters of the cockpit repository, up to and including 0.8.x |
-| VanillaBP 2 | The three cockpit adapter repositories, from 0.9.0 on |
+| VanillaBP 2 | The three cockpit adapter repositories, from 1.0 on |
 
 The cockpit server itself is looser than that table suggests. What a workflow module reports travels
 over the REST or Kafka interfaces, and those keep their OpenAPI contracts across these versions, so
@@ -41,7 +40,7 @@ a cockpit and a workflow module do not have to be upgraded on the same day.
 The one artifact which does tie the two together is the Camunda 8 cockpit adapter. It is published
 once per Camunda 8 minor, the same way VanillaBP's own Camunda 8 adapter is, because the client a
 build was compiled against is the lowest cluster version that build accepts. Its versions therefore
-carry the line, for example `0.9.0-8.9`.
+carry the line, for example `1.0.0-8.9`.
 
 ## What each step asks of you
 
@@ -80,7 +79,7 @@ There is a skill for this upgrade, `business-cockpit-upgrade-to-blocking` in the
 reports what it found before it changes anything, which is the useful part: the compiler finds the
 reactive code too, but one file at a time.
 
-### Up to 0.9.0
+### Up to 1.0.0
 
 This is the big one for a workflow module, and small for a derived cockpit.
 
@@ -97,9 +96,9 @@ behaves as before. Drop the `extends` and you are done, see
 The same page lists the four Spring annotations which the cockpit now switches on for your whole
 application from the auto-configuration, each of which says so in the log on every start.
 
-The second is the user interface. The jars of 0.9.0 carry none, neither
+The second is the user interface. The jars of 1.0.0 carry none, neither
 `io.vanillabp.businesscockpit:business-cockpit` nor the runnable `container`, and no npm package of
-the cockpit is released with 0.9.0. The cockpit repository holds no user interface any more, and
+the cockpit is released with 1.0.0. The cockpit repository holds no user interface any more, and
 the sources of the old one are in its Git history. A derived cockpit which relied on the delivered
 interface now serves none, and a path no API knows gets 404. A cockpit which brings its own
 interface names its `index.html` with `application.spa-default-file`, and it is served as before.

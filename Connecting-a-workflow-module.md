@@ -54,13 +54,14 @@ what the half for your engine does with your models, is in that adapter's own wi
 [Operaton](https://github.com/vanillabp/business-cockpit-operaton-adapter/wiki),
 [Process-Engine-API](https://github.com/vanillabp/business-cockpit-process-engine-api-adapter/wiki).
 The Camunda 8 adapter is published once per Camunda 8 minor, so its version carries the line it was
-built for.
+built for. The examples on this page show the release 1.0.0. Until it is out, take the snapshot of
+`main` of the repository instead.
 
 ```xml
 <dependency>
   <groupId>io.vanillabp.businesscockpit</groupId>
   <artifactId>businesscockpit-camunda7-adapter-spring-boot</artifactId>
-  <version>0.9.0-SNAPSHOT</version>
+  <version>1.0.0</version>
 </dependency>
 ```
 
@@ -75,12 +76,12 @@ module adds the adapter as shown above.
 <dependency>
   <groupId>io.vanillabp.businesscockpit</groupId>
   <artifactId>business-cockpit-spring-boot-support</artifactId>
-  <version>0.9.0-SNAPSHOT</version>
+  <version>1.0.0</version>
 </dependency>
 <dependency>
   <groupId>io.vanillabp.businesscockpit</groupId>
   <artifactId>businesscockpit-camunda7-adapter-spring-boot</artifactId>
-  <version>0.9.0-SNAPSHOT</version>
+  <version>1.0.0</version>
   <scope>test</scope>
 </dependency>
 ```
@@ -240,7 +241,7 @@ itself. The classes for that are in `support` as well, and the cockpit uses them
 <dependency>
   <groupId>io.vanillabp.businesscockpit</groupId>
   <artifactId>business-cockpit-spring-boot-support</artifactId>
-  <version>0.9.0-SNAPSHOT</version>
+  <version>1.0.0</version>
 </dependency>
 ```
 

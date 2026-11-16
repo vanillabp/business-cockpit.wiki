@@ -63,7 +63,7 @@ reads the user of the request from what the cockpit already found: the id from t
 groups, the name and the e-mail address from the directory's answer. Every application writes this
 bean, because the library brings none, and nearly all of them write the same one.
 
-A token of a version before 0.9 still carries the groups in the claim `authorities`. It stays
+A token of a version before 1.0 still carries the groups in the claim `authorities`. It stays
 valid, so nobody is logged out by an update. The claim is not read, and a renewal drops it.
 
 The cookie is `bc` by default, `HttpOnly` always, and the token in it lives twelve hours unless
