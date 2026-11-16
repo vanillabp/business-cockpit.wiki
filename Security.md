@@ -391,6 +391,10 @@ theirs. A change by the system or by the cockpit is not shown that way. A list s
 and marks the rows which changed, whoever made the change. If several changes of one entity arrive
 at once, they name who made the latest.
 
+Reading a task is not a change. When a user opens a task or marks it as read or unread, only that
+user's read state changes. It says nothing about the task to anybody else, so no other stream gets
+an event for it, and the reader is not recorded as the one who last changed the task.
+
 A stream gets a change in two cases:
 
 - One of its lists may show the entity. A stream starts with the widest view of its person: the main
