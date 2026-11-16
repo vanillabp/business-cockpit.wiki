@@ -383,6 +383,15 @@ An event in the stream is a wake-up call. It names the kind of entity, its id an
 it, such as `INSERT` or `UPDATE`. It carries no title and no details. The browser answers it by
 loading its list again, and that answer is checked like any other list request.
 
+An event also says who made the change. `initiatorKind` is `USER` for a person, `SYSTEM` for the
+workflow system and `COCKPIT` for the Business Cockpit itself, a job of the cockpit for example.
+For a person, `initiator` holds their id. A page which shows one task or case uses it to tell the
+user that somebody else changed what they are looking at: the kind is `USER` and the id is not
+theirs. A change by the system or by the cockpit is not shown that way. A list still loads again
+and marks the rows which changed, whoever made the change. If several changes of one entity arrive
+at once, they name who made the latest. The event names only the id, which the person can see in
+the task or case anyway.
+
 A stream gets a change in two cases:
 
 - One of its lists may show the entity. A stream starts with the widest view of its person: the main
