@@ -264,11 +264,12 @@ It has five parts:
   `UserContext` gives the user's id and details, and `GroupHierarchyResolver` adds the groups your
   module's group hierarchy derives from the ones the user has. `UserDetailsImpl` is a plain
   implementation of `UserDetails`, for code which builds the details of a user itself.
-- `io.vanillabp.cockpit.support.usertask` holds the two exceptions a form of your module needs.
-  Throw `BcUnknownTaskException` when the task id of a request does not belong to the workflow, and
+- `io.vanillabp.cockpit.support.usertask` holds the three exceptions a form of your module needs.
+  Throw `BcUnknownTaskException` when the task id of a request does not belong to the workflow,
   `BcTaskNotOpenException` when the task was completed or canceled already, for example because the
-  form was sent twice. `BcUserTaskExceptionHandler` answers them with `404 Not Found` and
-  `409 Conflict`, and sends the message as plain text, so the form can show it. Add it to one of your
+  form was sent twice, and `BcTaskClaimedByAnotherUserException` when the task is open but another
+  user claimed it. `BcUserTaskExceptionHandler` answers the first two with `404 Not Found` and the
+  third with `409 Conflict`, and sends the message as plain text, so the form can show it. Add it to one of your
   configurations with `@Import(BcUserTaskExceptionHandler.class)`. Nothing registers it on its own.
 - `io.vanillabp.cockpit.support.rest` is a REST client built on OpenFeign and OkHttp, with retries,
   a proxy, a trust store and bearer or OAuth authentication. Use it to call the API of your BPMS or
@@ -316,9 +317,10 @@ It has the same parts as on Spring Boot, in the same packages, except for the RE
   `BcUnauthorizedException`.
 - A group hierarchy goes into a bean of type `GroupResolver` of your own, for example one which
   calls `GroupHierarchyResolver`. Without it, the groups are taken as the directory gives them.
-- The exceptions `BcUnknownTaskException`, `BcTaskNotOpenException` and `BcUnauthorizedException`,
-  and the answers to them: `404 Not Found`, `409 Conflict` and `401 Unauthorized`, each with the
-  message as plain text, so the form can show it. Unlike on Spring Boot, you register nothing. If
+- The exceptions `BcUnknownTaskException`, `BcTaskNotOpenException`,
+  `BcTaskClaimedByAnotherUserException` and `BcUnauthorizedException`, and the answers to them:
+  `404 Not Found` for the first two, `409 Conflict` and `401 Unauthorized`, each with the message as
+  plain text, so the form can show it. Unlike on Spring Boot, you register nothing. If
   your application uses Quarkus REST, the extension `quarkus-rest`, it finds the answers in the jar
   on its own. The older RESTEasy Classic, `quarkus-resteasy`, does not.
 
