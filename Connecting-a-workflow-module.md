@@ -314,7 +314,8 @@ It has the same parts as on Spring Boot, in the same packages, except for the RE
   user does not have answers `403 Forbidden`. A directory which fails fails the request.
 - `UserContext` in `io.vanillabp.cockpit.support.security.usercontext`, with the same methods as
   on Spring Boot. Inject it into your endpoint. A request without a user ends in
-  `BcUnauthorizedException`.
+  `BcUnauthorizedException`. It tells the user of whatever login the request has, so it works with
+  a login of your own as well.
 - A group hierarchy goes into a bean of type `GroupResolver` of your own, for example one which
   calls `GroupHierarchyResolver`. Without it, the groups are taken as the directory gives them.
 - The exceptions `BcUnknownTaskException`, `BcTaskNotOpenException`,
@@ -325,7 +326,15 @@ It has the same parts as on Spring Boot, in the same packages, except for the RE
   on its own. The older RESTEasy Classic, `quarkus-resteasy`, does not.
 
 Quarkus itself is an optional dependency of `support`, so your module adds the extensions it uses:
-`quarkus-rest` for its endpoints and `quarkus-security` for the check of the token.
+
+- Only the exceptions and their answers: `quarkus-rest`.
+- The check of the cockpit's login token as well: `quarkus-rest` and `quarkus-security`.
+  `quarkus-rest` brings `quarkus-vertx-http`, which the check needs too.
+
+A module without `quarkus-security` builds and starts without any key of the cockpit, and the
+answers to the exceptions work. It has no check of the token then, the log says so in one line, and
+`UserContext` knows nobody. If such a module sets the key the cockpit signs with anyway, it does not
+start, and the message says to add `quarkus-security`.
 
 Your module sets the key the cockpit signs with, under the same name as in the cockpit:
 
@@ -341,8 +350,8 @@ one nobody reads. The message says what to add, or which key was probably meant.
 how the cookie is written, like `business-cockpit.jwt.cookie.secure`, belong to the cockpit alone,
 because only the cockpit writes the cookie, and the message says so too.
 
-A module which does not read the cockpit's login, for example one which only throws the exceptions
-of a user task, leaves the check out with a build property in its `application.properties`:
+A module with `quarkus-security` which does not read the cockpit's login, for example one with a
+login of its own, leaves the check out with a build property in its `application.properties`:
 
 ```properties
 business-cockpit.jwt.enabled=false
@@ -352,4 +361,6 @@ The REST client is not there yet on Quarkus. It follows.
 
 The tests of the Quarkus module in the cockpit's repository are a working example, in
 [support/quarkus-it](https://github.com/vanillabp/business-cockpit/tree/main/support/quarkus-it).
-They have a form endpoint, a directory and a group hierarchy.
+They have a form endpoint, a directory and a group hierarchy. Next to them,
+[support/quarkus-it-without-security](https://github.com/vanillabp/business-cockpit/tree/main/support/quarkus-it-without-security)
+is a module without `quarkus-security`.
