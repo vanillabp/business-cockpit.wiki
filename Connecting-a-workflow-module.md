@@ -228,7 +228,8 @@ is the next page.
 ## What a module takes from `support`
 
 `support` holds what the cockpit and a workflow module both need. On Spring Boot its artifact is
-`io.vanillabp.businesscockpit:business-cockpit-spring-boot-support`. With `support` as its only
+`io.vanillabp.businesscockpit:business-cockpit-spring-boot-support`, on Quarkus it is
+`io.vanillabp.businesscockpit:business-cockpit-quarkus-support`. With `support` as its only
 dependency, a workflow module compiles. So you do not need a shared library of your own for the
 cockpit and your modules.
 
@@ -283,4 +284,32 @@ The setup of the simulator in the cockpit's repository is a working example, in
 It builds the directory, the filter, the mapper and the user context as beans, and it puts the
 filter behind basic authentication.
 
-`business-cockpit-spring-boot-support` is for Spring Boot. A version for Quarkus is not there yet.
+### On Quarkus
+
+A workflow module on Quarkus depends on `business-cockpit-quarkus-support` instead:
+
+```xml
+<dependency>
+  <groupId>io.vanillabp.businesscockpit</groupId>
+  <artifactId>business-cockpit-quarkus-support</artifactId>
+  <version>1.0.0</version>
+</dependency>
+```
+
+Name the version yourself. Do not import `business-cockpit-bom` into a Quarkus application: it
+imports the Spring Boot BOM, and those versions would win over the ones Quarkus brings.
+
+What it has today:
+
+- `io.vanillabp.spi.cockpit`, the same SPI as on Spring Boot.
+- `UserDetails`, `UserDetailsImpl`, `UserDirectoryService` and `GroupHierarchyResolver`, the same
+  classes in the same packages as on Spring Boot.
+- The exceptions `BcUnknownTaskException`, `BcTaskNotOpenException` and `BcUnauthorizedException`,
+  and the answers to them: `404 Not Found`, `409 Conflict` and `401 Unauthorized`, each with the
+  message as plain text, so the form can show it. Unlike on Spring Boot, you register nothing. If
+  your application uses Quarkus REST, the extension `quarkus-rest`, it finds the answers in the jar
+  on its own. The older RESTEasy Classic, `quarkus-resteasy`, does not.
+
+Checking the token in the cookie, `UserContext` and the REST client are not there yet on Quarkus.
+They follow. Until then a Quarkus module which serves its own pages checks the login itself, or
+lets the cockpit check it by passing the cookie on to the cockpit's API.
