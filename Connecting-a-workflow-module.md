@@ -300,7 +300,7 @@ A workflow module on Quarkus depends on `business-cockpit-quarkus-support` inste
 Name the version yourself. Do not import `business-cockpit-bom` into a Quarkus application: it
 imports the Spring Boot BOM, and those versions would win over the ones Quarkus brings.
 
-It has the same parts as on Spring Boot, in the same packages, except for the REST client:
+It has the same parts as on Spring Boot, in the same packages:
 
 - `io.vanillabp.spi.cockpit`, the same SPI as on Spring Boot.
 - `UserDetails`, `UserDetailsImpl`, `UserDirectoryService` and `GroupHierarchyResolver`, the same
@@ -357,7 +357,71 @@ login of its own, leaves the check out with a build property in its `application
 business-cockpit.jwt.enabled=false
 ```
 
-The REST client is not there yet on Quarkus. It follows.
+#### REST clients on Quarkus
+
+`RestClients` in `io.vanillabp.cockpit.support.rest.restclient` builds a client of Quarkus' REST
+client from keys. The client is an interface the OpenAPI generator `jaxrs-spec` writes from the
+API's OpenAPI file. The keys have the same names and defaults as on Spring Boot, and they live at
+a prefix your module chooses, never below `vanillabp`, `quarkus` or `business-cockpit`. Produce
+each client while the application starts, so a missing key stops the start and not the first call:
+
+```java
+@ApplicationScoped
+public class LoanApprovalClients {
+
+  @Produces
+  @Singleton
+  @Startup
+  @LoanApproval
+  InventoryApi inventory(
+      final RestClients restClients) {
+    return restClients.build(InventoryApi.class, "loan-approval.inventory");
+  }
+
+}
+```
+
+```properties
+loan-approval.inventory.base-url=https://inventory.example.com/api
+loan-approval.inventory.read-timeout=2s
+```
+
+Add the extension `quarkus-rest-client-jackson`. Timeouts, redirects, default headers, TLS, a proxy,
+logging, retries and an OAuth token of the client credentials grant all come from keys at the
+prefix. A configuration of the Quarkus TLS registry, named in `tls-configuration-name`, takes the
+place of Spring Boot's `ssl.bundle`. Two modules of one application may call the same service with
+different keys: each builds the interface at its own prefix and tells its bean apart by a qualifier
+of its own, like `@LoanApproval` above. A key nobody reads, a missing address, an incomplete proxy
+or an OAuth client without credentials stops the start, and the message names the key. The
+[support README](https://github.com/vanillabp/business-cockpit/blob/main/support/README.md#rest-clients-on-quarkus)
+lists every key.
+
+To call the cockpit, use the generated client of the official GUI API,
+`io.vanillabp.businesscockpit:official-gui-api-quarkus-client`, in the same version:
+
+```properties
+loan-approval.cockpit.base-url=https://cockpit.example.com/gui/api/v1
+```
+
+```java
+@Produces
+@Singleton
+@Startup
+@LoanApproval
+OfficialTasklistApi tasklist(
+    final RestClients restClients) {
+  return restClients.build(OfficialTasklistApi.class, "loan-approval.cockpit");
+}
+```
+
+`base-url` is the address of the cockpit followed by `/gui/api/v1`. While your module answers a
+request of the cockpit's user interface, every call of the official GUI API sends that request's
+cookie along, so the cockpit answers as the user. `OfficialCurrentUserApi.currentUser(null)` tells
+who the user is, and `OfficialTasklistApi.getUserTask(id, null)` whom the task is assigned to: if
+another user claimed it, throw `BcTaskClaimedByAnotherUserException`. The cookie goes to the
+interfaces of the official GUI API only, never to the client of another service. The
+[README of the client](https://github.com/vanillabp/business-cockpit/blob/main/apis/official-gui-api/client/quarkus/README.md)
+has the details.
 
 The tests of the Quarkus module in the cockpit's repository are a working example, in
 [support/quarkus-it](https://github.com/vanillabp/business-cockpit/tree/main/support/quarkus-it).
