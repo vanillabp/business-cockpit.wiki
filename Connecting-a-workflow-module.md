@@ -299,17 +299,55 @@ A workflow module on Quarkus depends on `business-cockpit-quarkus-support` inste
 Name the version yourself. Do not import `business-cockpit-bom` into a Quarkus application: it
 imports the Spring Boot BOM, and those versions would win over the ones Quarkus brings.
 
-What it has today:
+It has the same parts as on Spring Boot, in the same packages, except for the REST client:
 
 - `io.vanillabp.spi.cockpit`, the same SPI as on Spring Boot.
 - `UserDetails`, `UserDetailsImpl`, `UserDirectoryService` and `GroupHierarchyResolver`, the same
-  classes in the same packages as on Spring Boot.
+  classes as on Spring Boot.
+- The check of the token in the cookie. You register nothing: Quarkus finds it in the jar. On every
+  request it reads the cookie `bc`, checks the token with the key the cockpit signs with, and asks
+  your `UserDirectoryService` for the user and the groups. The groups become the roles of the
+  request, so `@RolesAllowed("CLERK")` on an endpoint works as it stands. The rules are those of
+  Spring Boot: a request without the cookie, or with a token which is not valid, has no user and
+  goes on. An endpoint which needs a user answers `401 Unauthorized`, one which needs a group the
+  user does not have answers `403 Forbidden`. A directory which fails fails the request.
+- `UserContext` in `io.vanillabp.cockpit.support.security.usercontext`, with the same methods as
+  on Spring Boot. Inject it into your endpoint. A request without a user ends in
+  `BcUnauthorizedException`.
+- A group hierarchy goes into a bean of type `GroupResolver` of your own, for example one which
+  calls `GroupHierarchyResolver`. Without it, the groups are taken as the directory gives them.
 - The exceptions `BcUnknownTaskException`, `BcTaskNotOpenException` and `BcUnauthorizedException`,
   and the answers to them: `404 Not Found`, `409 Conflict` and `401 Unauthorized`, each with the
   message as plain text, so the form can show it. Unlike on Spring Boot, you register nothing. If
   your application uses Quarkus REST, the extension `quarkus-rest`, it finds the answers in the jar
   on its own. The older RESTEasy Classic, `quarkus-resteasy`, does not.
 
-Checking the token in the cookie, `UserContext` and the REST client are not there yet on Quarkus.
-They follow. Until then a Quarkus module which serves its own pages checks the login itself, or
-lets the cockpit check it by passing the cookie on to the cockpit's API.
+Quarkus itself is an optional dependency of `support`, so your module adds the extensions it uses:
+`quarkus-rest` for its endpoints and `quarkus-security` for the check of the token.
+
+Your module sets the key the cockpit signs with, under the same name as in the cockpit:
+
+```properties
+business-cockpit.jwt.hmacSHA256-base64=${COCKPIT_JWT_SECRET}
+# only if the cockpit names its cookie differently
+business-cockpit.jwt.cookie.name=bc
+```
+
+Those two are the only keys a Quarkus module reads. The application does not start if the key is
+missing or too short, if it has no `UserDirectoryService`, or if a key below `business-cockpit.` is
+one nobody reads. The message says what to add, or which key was probably meant. The keys which say
+how the cookie is written, like `business-cockpit.jwt.cookie.secure`, belong to the cockpit alone,
+because only the cockpit writes the cookie, and the message says so too.
+
+A module which does not read the cockpit's login, for example one which only throws the exceptions
+of a user task, leaves the check out with a build property in its `application.properties`:
+
+```properties
+business-cockpit.jwt.enabled=false
+```
+
+The REST client is not there yet on Quarkus. It follows.
+
+The tests of the Quarkus module in the cockpit's repository are a working example, in
+[support/quarkus-it](https://github.com/vanillabp/business-cockpit/tree/main/support/quarkus-it).
+They have a form endpoint, a directory and a group hierarchy.

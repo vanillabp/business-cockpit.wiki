@@ -212,6 +212,24 @@ new JwtAuthenticationTokenMapper(properties, userDirectoryService,
         List.of(taxiRideGroupHierarchy.getGroupHierarchy()), groups));
 ```
 
+On Quarkus the same goes into a bean of type `GroupResolver`:
+
+```java
+@ApplicationScoped
+public class TaxiRideGroups implements GroupResolver {
+
+  @Inject
+  TaxiRideGroupHierarchy taxiRideGroupHierarchy;
+
+  @Override
+  public Collection<String> resolve(Collection<String> groups) {
+    return GroupHierarchyResolver.resolveGroups(
+        List.of(taxiRideGroupHierarchy.getGroupHierarchy()), groups);
+  }
+
+}
+```
+
 Neither the adapter nor the resolver keeps a copy, so there is no cache to clear after a change.
 
 ## Reaching a workflow module
@@ -231,6 +249,12 @@ security context from it. Today that means the module needs the same HMAC key th
 with, configured in the module and kept in step with the cockpit's. The token carries no groups, so
 the module also needs a user directory of its own which knows the same users by the same ids. It is the weakest part of this
 design, and it is the reason a module cannot simply be pointed at a different cockpit.
+
+The module `support` does this check on both platforms, and both accept the same tokens. On Spring
+Boot the module builds it from `PassiveJwtSecurityFilter` and `JwtAuthenticationTokenMapper`. On
+Quarkus it comes with the dependency `business-cockpit-quarkus-support` and needs only the key and a
+`UserDirectoryService`. See
+[What a module takes from `support`](Connecting-a-workflow-module#what-a-module-takes-from-support).
 
 Other ways of signing in are being worked on. The plan is to let the cockpit check tokens the way
 Spring Boot does it with OAuth 2 and OpenID Connect: the token travels in the `Authorization`
