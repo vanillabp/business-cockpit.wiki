@@ -393,6 +393,19 @@ task among the ones the user may see. Nothing is written then, not even for the 
 list. Marking as read still works, because it only changes how the list shows the row. The 404 comes
 first: a task the user may not see gets 404, whether it ended or not.
 
+Only the assignee can give a task back. Giving back a task which another user claimed is refused
+with 400, and so is a list of ids which holds such a task among the ones the user may see. Again
+nothing is written, not even for the user's own tasks of that list. A task without an assignee can
+be given back, and nothing changes. The order is 404 first, then 409 for a task which has ended,
+then 400. The 400 and the 409 of claiming and giving back carry a plain text body which says why,
+and it names no other user.
+
+A form of a workflow module answers differently: it refuses an answer for a task another user
+claimed with 409, see
+[Connecting a workflow module](Connecting-a-workflow-module#what-a-module-takes-from-support). The
+form meets a conflict between two users. Giving back somebody else's task is a request which cannot
+work.
+
 The note of a task or a case follows the same rule. Everybody who sees the entry may write its
 note, change it and clear it, and nobody owns it. Once the entry has ended, the note can still be
 read, and writing it is refused with 409.

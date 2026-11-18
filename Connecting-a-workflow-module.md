@@ -271,6 +271,8 @@ It has five parts:
   user claimed it. `BcUserTaskExceptionHandler` answers the first two with `404 Not Found` and the
   third with `409 Conflict`, and sends the message as plain text, so the form can show it. Add it to one of your
   configurations with `@Import(BcUserTaskExceptionHandler.class)`. Nothing registers it on its own.
+  The cockpit's own task list answers giving back somebody else's task with `400 Bad Request`, not
+  with 409, see [Security](Security#who-sees-which-user-task).
 - `io.vanillabp.cockpit.support.rest.httpservice` configures REST clients from keys. A client is an
   interface generated from the OpenAPI file of the API, and Spring turns it into a client. Use it
   to call the cockpit or any other service, see
