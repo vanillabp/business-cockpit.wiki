@@ -15,7 +15,7 @@ This page is the setup. What your business code then writes is on
 1. [What the cockpit asks back](#what-the-cockpit-asks-back)<br>
    The endpoints your module answers once it is registered.
 1. [What a module takes from `support`](#what-a-module-takes-from-support)<br>
-   The artifact a module compiles with: the SPI, the cockpit's login, the user and a REST client.
+   The artifact a module compiles with: the SPI, the cockpit's login, the user and REST clients.
 
 ## What has to be there already
 
@@ -271,19 +271,150 @@ It has five parts:
   user claimed it. `BcUserTaskExceptionHandler` answers the first two with `404 Not Found` and the
   third with `409 Conflict`, and sends the message as plain text, so the form can show it. Add it to one of your
   configurations with `@Import(BcUserTaskExceptionHandler.class)`. Nothing registers it on its own.
-- `io.vanillabp.cockpit.support.rest` is a REST client built on OpenFeign and OkHttp, with retries,
-  a proxy, a trust store and bearer or OAuth authentication. Use it to call the API of your BPMS or
-  of the cockpit.
+- `io.vanillabp.cockpit.support.rest.httpservice` configures REST clients from keys. A client is an
+  interface generated from the OpenAPI file of the API, and Spring turns it into a client. Use it
+  to call the cockpit or any other service, see
+  [REST clients on Spring Boot](#rest-clients-on-spring-boot). The older
+  `io.vanillabp.cockpit.support.rest.adapter`, with `ClientsConfigurationBase` on OpenFeign and
+  OkHttp, is still there until the clients built with it have moved.
 
 The module brings no MongoDB and no Kafka. Spring Web, Spring Security and Spring's JWT classes are
 optional dependencies of it, so a module which checks the login adds
-`spring-boot-starter-security` and `spring-security-oauth2-jose` itself. One which only uses the
-REST client needs neither.
+`spring-boot-starter-security` and `spring-security-oauth2-jose` itself. One which only uses REST
+clients needs neither. A client which fetches an OAuth token needs
+`spring-security-oauth2-client`, and the start says so if it is missing.
 
 The setup of the simulator in the cockpit's repository is a working example, in
 [WebSecurityConfiguration](https://github.com/vanillabp/business-cockpit/blob/main/development/simulator/src/main/java/io/vanillabp/cockpit/simulator/config/WebSecurityConfiguration.java).
 It builds the directory, the filter, the mapper and the user context as beans, and it puts the
 filter behind basic authentication.
+
+### REST clients on Spring Boot
+
+A REST client is an interface which the OpenAPI generator `spring` writes with the library
+`spring-http-interface`. `@ImportHttpServices` puts it into an HTTP service group, and Spring
+Framework turns it into a client. Spring Boot configures the group from keys, and `support` adds
+what Spring Boot has no key for. It does that for every group of the application, so there is
+nothing to switch on. The keys of a group live below a prefix your module chooses, never below
+`vanillabp`:
+
+```java
+interface LoanApprovalInventory extends InventoryApi {
+}
+
+@Configuration
+@ImportHttpServices(group = "loan-approval-inventory", types = LoanApprovalInventory.class)
+class LoanApprovalInventoryClient {
+
+  @Bean
+  HttpServiceGroupPrefix loanApprovalInventoryKeys() {
+    return HttpServiceGroupPrefix.of("loan-approval-inventory", "loan-approval.inventory");
+  }
+
+}
+```
+
+```yaml
+loan-approval:
+  inventory:
+    base-url: https://inventory.example.com/api
+    read-timeout: 2s
+```
+
+Your module then injects `LoanApprovalInventory`. The empty sub-interface gives the module a bean
+type of its own. Two modules of one application may call the same service with different keys,
+for example different timeouts: each imports the generated interface into a group of its own, at
+a prefix of its own. Values the two share are yours to write twice, or to bring in a library of
+your own.
+
+Timeouts, redirects, default headers and an SSL bundle are Spring Boot's own keys. `support` adds a
+proxy, `verify-ssl: false` for test systems, logging with bodies, retries, an OAuth token of the
+client credentials grant and `connection-pool-size`. A group without `base-url`, a key nobody
+reads, an incomplete proxy or an OAuth client without credentials stops the start. All problems of
+all groups come in one list, and each entry names the key to set. A module which calls a service
+only if the application wants it puts `@ConditionalOnHttpServiceGroupAddress(prefix = ...)` on the
+class which imports the group. Without the address there is no group then, and the application
+starts. An answer with an error status comes as Spring's `HttpClientErrorException` or
+`HttpServerErrorException`, no answer at all as `ResourceAccessException`.
+
+The requests go out through the JDK's own `HttpClient`, which has no limit of connections, so
+`connection-pool-size` changes nothing there. If Apache HttpClient 5 is on the class path, for
+example through the client of Camunda 8, Spring Boot sends with that library instead. It opens
+five connections to a server at the same time and lets every further request wait.
+`connection-pool-size` then sets how many connections the group opens at most, to the server and
+in total. A group which sends many requests at once sets it. Together with any other HTTP library
+the key stops the start, so it never looks like it works while it does nothing.
+
+The [support README](https://github.com/vanillabp/business-cockpit/blob/main/support/README.md#http-service-clients)
+lists every key. It also shows how the client module of an API brings the configuration along as
+an auto-configuration, so an application only adds the dependency and sets the keys, in
+[A client module brings its AutoConfiguration](https://github.com/vanillabp/business-cockpit/blob/main/support/README.md#a-client-module-brings-its-autoconfiguration).
+
+To call the cockpit, use the generated client of the official GUI API,
+`io.vanillabp.businesscockpit:official-gui-api-spring-boot-client`. Its version comes from
+`business-cockpit-bom`. It brings the group `official-gui-api`, whose keys are in Spring Boot's
+place:
+
+```xml
+<dependency>
+  <groupId>io.vanillabp.businesscockpit</groupId>
+  <artifactId>official-gui-api-spring-boot-client</artifactId>
+</dependency>
+```
+
+```yaml
+spring:
+  http:
+    serviceclient:
+      official-gui-api:
+        base-url: https://cockpit.example.com
+```
+
+`base-url` is the address of the cockpit, with its context path if it has one, for example
+`https://example.com/cockpit`. It never holds `/gui/api/v1`: the client adds the path of the API
+itself. So moving to a new version of the API means switching the dependency only. An address
+which ends with `/gui/api/v1` stops the start, and the message shows the address to set.
+
+Without the address there is no group and no client, and the application starts. So the
+dependency asks for no key, not in a test and not in an application without a cockpit. A class
+which calls the cockpit only if the address is set takes an `ObjectProvider` of the interface. A
+workflow module which wants the keys below a prefix of its own imports the interfaces it needs
+into a group of its own, as above:
+
+```java
+interface LoanApprovalTasklist extends OfficialTasklistApi {
+}
+
+@Configuration
+@ImportHttpServices(group = "loan-approval-cockpit", types = LoanApprovalTasklist.class)
+class LoanApprovalCockpitClient {
+
+  @Bean
+  HttpServiceGroupPrefix loanApprovalCockpitKeys() {
+    return HttpServiceGroupPrefix.of("loan-approval-cockpit", "loan-approval.cockpit");
+  }
+
+}
+```
+
+```properties
+loan-approval.cockpit.base-url=https://cockpit.example.com
+```
+
+The group of the client module then steps back, and the group of your module gets the path of the
+API added as well. While your module answers a request of the cockpit's user interface, every call
+of the official GUI API sends that request's cookie along, so the cockpit answers as the user.
+`OfficialCurrentUserApi.currentUser(null)` tells who the user is, and
+`OfficialTasklistApi.getUserTask(id, null)` whom the task is assigned to: if another user claimed
+it, throw `BcTaskClaimedByAnotherUserException`. The cookie goes to the interfaces of the official
+GUI API only. The
+[README of the client](https://github.com/vanillabp/business-cockpit/blob/main/apis/official-gui-api/client/spring-boot/README.md)
+has the details.
+
+A client built with `ClientsConfigurationBase` keeps working. To move it, see the section
+[A new way to build a REST client: HTTP service clients](https://github.com/vanillabp/business-cockpit/blob/main/UPGRADE.md#a-new-way-to-build-a-rest-client-http-service-clients)
+of `UPGRADE.md`. The keys keep their meaning, and most keep their names. Callers catch Spring's
+exceptions instead of Feign's.
 
 ### On Quarkus
 
@@ -391,7 +522,9 @@ logging, retries and an OAuth token of the client credentials grant all come fro
 prefix. A configuration of the Quarkus TLS registry, named in `tls-configuration-name`, takes the
 place of Spring Boot's `ssl.bundle`. Two modules of one application may call the same service with
 different keys: each builds the interface at its own prefix and tells its bean apart by a qualifier
-of its own, like `@LoanApproval` above. A key nobody reads, a missing address, an incomplete proxy
+of its own, like `@LoanApproval` above. `connection-pool-size` sets how many connections the
+clients at a prefix open at most at the same time. Without it they open up to 50, the default of
+Quarkus, and further requests wait. A key nobody reads, a missing address, an incomplete proxy
 or an OAuth client without credentials stops the start, and the message names the key. The
 [support README](https://github.com/vanillabp/business-cockpit/blob/main/support/README.md#rest-clients-on-quarkus)
 lists every key.
@@ -400,7 +533,7 @@ To call the cockpit, use the generated client of the official GUI API,
 `io.vanillabp.businesscockpit:official-gui-api-quarkus-client`, in the same version:
 
 ```properties
-loan-approval.cockpit.base-url=https://cockpit.example.com/gui/api/v1
+loan-approval.cockpit.base-url=https://cockpit.example.com
 ```
 
 ```java
@@ -414,7 +547,9 @@ OfficialTasklistApi tasklist(
 }
 ```
 
-`base-url` is the address of the cockpit followed by `/gui/api/v1`. While your module answers a
+`base-url` is the address of the cockpit, with its context path if it has one. It never holds
+`/gui/api/v1`: the client adds the path of the API itself, as on Spring Boot, and an address which
+ends with it stops the start. While your module answers a
 request of the cockpit's user interface, every call of the official GUI API sends that request's
 cookie along, so the cockpit answers as the user. `OfficialCurrentUserApi.currentUser(null)` tells
 who the user is, and `OfficialTasklistApi.getUserTask(id, null)` whom the task is assigned to: if
