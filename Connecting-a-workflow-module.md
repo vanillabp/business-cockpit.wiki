@@ -100,8 +100,8 @@ vanillabp:
     taxi-ride:
       cockpit:
         workflow-module-uri: http://localhost:8081/taxi-ride
-        ui-uri-type: WEBPACK_MF_REACT
-        ui-uri-path: /remoteEntry.js
+        ui-uri-type: ES_MODULES
+        ui-uri-path: /bc-manifest.json
         i18n-languages:
           - en
           - de

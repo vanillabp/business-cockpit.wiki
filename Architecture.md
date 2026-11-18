@@ -4,7 +4,7 @@ on.
 
 1. [The parts and how they fit](#the-parts-and-how-they-fit)<br>
    The cockpit server, the workflow modules, and the browser which is served by both.
-1. [Module federation and the proxy](#module-federation-and-the-proxy)<br>
+1. [Loading the parts of a workflow module through the proxy](#loading-the-parts-of-a-workflow-module-through-the-proxy)<br>
    How a form written in a workflow module ends up inside a cockpit screen.
 1. [Work which lives in another application](#work-which-lives-in-another-application)<br>
    What the cockpit can do for a system which has no form to hand over.
@@ -50,7 +50,7 @@ flowchart TB
 
     subgraph W["Workflow module, inside a business application"]
         BA["VanillaBP BPMS adapter"]
-        FED["Federated user interface<br>forms and status sites"]
+        FED["User interface parts<br>ES modules: forms, status sites, columns"]
         CA["Cockpit adapter"]
         OB[("Outbox store<br>next to the workflow aggregate")]
         BIZ["Business code<br>details providers"]
@@ -69,7 +69,7 @@ flowchart TB
     CA -- "one entry per event" --> OB
     OB -- "when it is dispatched" --> BIZ
     BIZ -- "the report" --> BPMS
-    %% holds the federated user interface above the outbox store, so that the proxy's
+    %% holds the user interface parts above the outbox store, so that the proxy's
     %% arrow and the report's arrow do not cross
     FED ~~~ OB
 ```
@@ -78,12 +78,13 @@ The browser talks to the cockpit and to nothing else. Everything a workflow modu
 the browser through the cockpit's proxy, so there is one origin, one session and one place where
 access is decided. [Security](Security) is about that.
 
-## Module federation and the proxy
+## Loading the parts of a workflow module through the proxy
 
 The cockpit cannot know the forms of a workflow module. They are written by the team which wrote the
 workflow, they change with it, and they are deployed with it. So they are not built into the cockpit
-at all. They are loaded by the browser at the moment they are needed, from the workflow module which
-serves them, using [module federation](https://webpack.js.org/concepts/module-federation/).
+at all. The browser loads them at the moment they are needed, from the workflow module which serves
+them. Each part is a plain ES module, which the cockpit's user interface loads with `import()`, and
+the forms and pages are web components. So a module picks its own framework.
 
 A workflow module registers itself with the cockpit while it starts. The registration says the
 address the module itself answers on, its `workflow-module-uri`, and where its user interface is
@@ -91,13 +92,12 @@ served from. From then on the cockpit offers a path of its own for that module a
 everything below it, so the browser loads the form from the cockpit's address even though the
 workflow module produced it. That is what keeps the browser on one origin.
 
-What a workflow module publishes this way are the entry points the delivered cockpit knows: the form
-of a user task, the status site of a business case, and the column definitions and cell renderers of
-the two lists. [User task forms and status sites](User-task-forms-and-status-sites) says what each
-of them is handed. A module may publish anything else as well, a button in the header or an entry in
-the menu for instance. Which regions exist for such a part is decided by the user interface, not by
-the cockpit, and since nearly every company writes its own, that set is theirs to choose. The
-delivered application offers none of them today.
+What a workflow module offers this way is named in one file, `bc-manifest.json`: the form of a user
+task, the page of a business case, and the columns of the two lists. A module may offer more, a
+button in the header for instance, for a cockpit which asks for it.
+[Loading the parts of a workflow module](Loading-the-parts-of-a-workflow-module) describes all of
+it, and [User task forms and status sites](User-task-forms-and-status-sites) is the short version
+for the author of a module.
 
 ## Work which lives in another application
 
@@ -121,8 +121,8 @@ application's own question, and the user may have to log in there a second time.
 
 What the cockpit records about the task stays the cockpit's. Read, claimed, assigned and the note
 work as they do for any other task, and the other application hears nothing about them. The lists show the
-columns the cockpit knows for every task, because a column filled with business data comes from a
-federated module and there is none here.
+columns the cockpit knows for every task, because a column filled with business data comes from the
+parts of a module and there are none here.
 
 ## The path a report takes
 

@@ -7,9 +7,9 @@ cockpit repository. They are in its Git history, under `business-cockpit/src/mai
 the theme and you have your colours and your fonts; that is one file.
 
 Beyond that there are two ways to go. You copy the React application and maintain the copy, or you
-build a user interface of your own against a written description of what one has to do. For a long
-time only the first way existed, so copying was the honest answer. The description exists now, and
-this page says what each way gets you.
+generate a user interface of your own with the skill `business-cockpit-creator`, which describes
+what one has to do. For a long time only the first way existed, so copying was the honest answer.
+The skill exists now, and this page says what each way gets you.
 
 1. [Changing the look](#changing-the-look)<br>
    The theme object, and the colour names the lists insist on.
@@ -20,9 +20,10 @@ this page says what each way gets you.
 1. [What a user interface has to answer](#what-a-user-interface-has-to-answer)<br>
    The three boundaries it sits on, whatever it is written in.
 1. [The description it is built from](#the-description-it-is-built-from)<br>
-   Where it lives, what it covers, and why it is not in the wiki.
+   The skill `business-cockpit-creator`: where it lives, what it covers, and why it is not in the
+   wiki.
 1. [What is still missing](#what-is-still-missing)<br>
-   What the description does not answer yet, and the one thing React stays in charge of.
+   What the skill does not answer yet.
 
 ## Changing the look
 
@@ -51,18 +52,20 @@ file, so a different font is a different import there.
 
 ## The packages
 
-Four packages were published, and which one you need depends on which side you are on. The versions
-on npmjs.com stay there, but the cockpit repository releases no new ones.
+Four packages were published for the delivered React application, and which one you need depends on
+which side you are on. The versions on npmjs.com stay there, but the cockpit repository releases no
+new ones.
 
 | Package | Who uses it |
 |---|---|
 | `@vanillabp/bc-official-gui-client` | A cockpit user interface. The client generated from the OpenAPI specification of the GUI API |
 | `@vanillabp/bc-types` | Both. The TypeScript types: `Column`, `ListItem`, `Person`, `Translatable`, and the two enriched objects `BcUserTask` and `BcWorkflow` |
 | `@vanillabp/bc-shared` | Both. The components and types a workflow module writes its forms against, the default list cell, and the theme |
-| `@vanillabp/bc-ui` | A cockpit user interface. The lists, the pages, and the part which loads a workflow module's federated components |
+| `@vanillabp/bc-ui` | A cockpit user interface. The lists, the pages, and the part which loaded a workflow module's components through module federation |
 
-A workflow module needs the middle two and never `bc-ui`, which is what keeps a form from pulling a
-whole cockpit in. [User task forms and status sites](User-task-forms-and-status-sites) is that side.
+A workflow module of 1.0 needs none of them. It builds its parts as ES modules with the module kit
+[`@vanillabp/bc-module-kit`](https://github.com/vanillabp/business-cockpit-module-kit), see
+[User task forms and status sites](User-task-forms-and-status-sites).
 
 ## Copying the application
 
@@ -71,12 +74,13 @@ cockpit repository, copy it into your own application,
 change what you want, and let your build produce the static files your Spring Boot application
 serves.
 
-Two things a copy has to keep. It has to set `window.i18n` to an `i18next` instance, because the
-components of `@vanillabp/bc-ui` register their own texts on it and register nothing where it is
-unset. And it has to keep the module federation configuration of the delivered application: the
-cockpit shares `react`, `react-dom`, `react-router-dom`, `grommet`, `i18next` and `react-i18next`
-with the modules it loads, and a federated form built against those versions fails when the host no
-longer offers them.
+A copy has to set `window.i18n` to an `i18next` instance, because the components of
+`@vanillabp/bc-ui` register their own texts on it and register nothing where it is unset.
+
+A copy loads the parts of a workflow module the old way, through webpack module federation from a
+`remoteEntry.js`. A workflow module built for 1.0 offers ES modules and a `bc-manifest.json`
+instead. So a copy which shows such modules has to learn the new way of loading, which
+[Loading the parts of a workflow module](Loading-the-parts-of-a-workflow-module) describes.
 
 What a copy costs is the usual thing. Every later release of the cockpit changes the original, and
 your copy does not follow along. Nothing tells you when the two have drifted apart, because what the
@@ -97,13 +101,13 @@ flowchart TB
         PROXY["Proxy /wm/&lt;module&gt;<br>to the workflow modules"]
     end
 
-    W["Workflow module<br>UserTaskForm, WorkflowPage,<br>UserTaskList, WorkflowList"]
+    W["Workflow module<br>bc-manifest.json,<br>data entries, visual entries"]
 
     STATIC -- "the browser loads it from here" --> U
     U -- "everything it knows" --> GUI
     U -- "loads a part, through" --> PROXY
     PROXY --> W
-    W -. "React components, inside your page" .-> U
+    W -. "web components, loaded with import()" .-> U
 ```
 
 The GUI API is everything it knows. There is no second source: no access to a workflow module's
@@ -134,9 +138,9 @@ details. They have no picture. If your user interface shows one, your cockpit ap
 from an endpoint of its own, and the user interface shows the initials when there is none.
 
 The parts of a workflow module are loaded into its pages. A task opens a form, a case opens a status
-site, and the two lists ask each module for its columns and its cells.
-[User task forms and status sites](User-task-forms-and-status-sites) describes that contract from
-the module's side. The user interface is the host of that contract.
+site, and the two lists ask each module for its columns.
+[Loading the parts of a workflow module](Loading-the-parts-of-a-workflow-module) describes that
+contract. The user interface is the host of that contract.
 
 The cockpit application serves it. The built files go below `/static` or `/assets`, the only two
 prefixes a browser reaches without a login, and `application.spa-default-file` names the document
@@ -150,16 +154,18 @@ module needs a workbench, and that is the dev shell rather than a running cockpi
 ## The description it is built from
 
 Those three boundaries are written down, in enough detail to build a user interface without reading
-the React sources:
-[skills/business-cockpit-user-interface](https://github.com/vanillabp/business-cockpit/tree/main/skills/business-cockpit-user-interface),
-in this repository.
+the React sources, in the skill
+[skills/business-cockpit-creator](https://github.com/vanillabp/business-cockpit/tree/main/skills/business-cockpit-creator)
+of this repository. Install it with
+`gh skill install vanillabp/business-cockpit business-cockpit-creator`.
 
-It is written in the skill format, so an agent can load it, generate the user interface your
-organisation wants in your framework and your component library, and maintain it afterwards. A
+It is written in the skill format, so an agent can load it. The agent asks what your organisation
+wants, generates the user interface in your framework and your component library, and on request
+the backend application that serves it, and checks the result against a versioned checklist. A
 person reads it just as well. It covers:
 
 - the GUI API, with paging, sorting, filtering by reported business data, and the update stream
-- the module federation contract
+- loading the parts of a workflow module as ES modules and web components
 - which types are the contract and which are only a convenience
 - the behaviour a user expects of a list
 - the dev shell
@@ -169,28 +175,26 @@ It lives in this repository, not in this wiki and not in
 [vanillabp/skills](https://github.com/vanillabp/skills) with the other skills, for one reason: it
 describes this repository's own interfaces. Next to the code, a change which makes it wrong shows up
 in the same pull request as the change itself. Anywhere else it would go stale on a schedule of its
-own, and nobody would notice until somebody built against it. Where the description and the code
-disagree, the code is right and the description is the defect.
+own, and nobody would notice until somebody built against it. Where the skill and the code
+disagree, the code is right and the skill is the defect.
 
-The skill named `business-cockpit` in [vanillabp/skills](https://github.com/vanillabp/skills) points
-here for everything about the user interface rather than repeating any of it.
-
-One note for now: the text is German until it has been reviewed, and it will be translated
-afterwards. Everything else, this wiki included, stays English.
+The skill named `business-cockpit` in [vanillabp/skills](https://github.com/vanillabp/skills) only
+says that the cockpit exists and where to read more. It points here for everything about the user
+interface rather than repeating any of it.
 
 ## What is still missing
 
 Two things, and both are worth knowing before you plan around them.
 
-The forms of the workflow modules are React, whichever framework you choose. They are published as
-React libraries, and nothing packages them as web components, whatever an older README may have
-said. So a user interface in another framework builds its own lists and its own pages, and it still
-brings React along and shares it, because that is what a loaded form runs in. Only a module whose
-`ui-uri-path` is a whole address, starting with `http://` or `https://`, gets around React, because
-it is opened in a window of its own. The cockpit reads no value of `ui-uri-type`, so a user
-interface of your own agrees on the names with the modules it loads.
+The cells of the lists are drawn by the cockpit, from the type of each column. A workflow module
+cannot draw a cell of its own yet, because no way is known to do that without starting a framework
+once per cell. Everything else of a module, its forms and its pages, is a web component and may use
+any framework. Only a module whose `ui-uri-path` is a whole address, starting with `http://` or
+`https://`, loads nothing at all, because it is opened in a window of its own. The cockpit reads no
+value of `ui-uri-type`, so a user interface of your own agrees on the names with the modules it
+loads.
 
-Nothing checks the description against a running cockpit. A test which drives a generated user
+Nothing checks the skill against a running cockpit yet. A test which drives a generated user
 interface against the GUI API is the only way to notice that the two have drifted apart, and it does
-not exist yet. Until it does, the description is kept right by hand. Where nobody could say what
-the intended behaviour was, it names the gap and does not invent an answer.
+not exist yet. Until it does, the skill is kept right by hand. Where nobody could say what the
+intended behaviour was, it names the gap and does not invent an answer.
