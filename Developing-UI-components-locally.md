@@ -59,7 +59,7 @@ bootstrapDevShell(
     'root',                                              // the HTML element to render into
     { id: 'TestModule', version: '1.0', uri: '' },       // the workflow module you stand for
     theme,                                               // the Grommet theme to render with
-    '/official-api/v1',                                  // where the data behind the components comes from
+    '/official-api/gui/api/v1',                                  // where the data behind the components comes from
     UserTaskForm,
     userTaskListColumns,
     UserTaskListCell,
@@ -85,7 +85,7 @@ Angular bootstraps the application itself:
 import { appConfig } from '@vanillabp/bc-dev-shell-angular';
 
 bootstrapApplication(AppComponent, appConfig(
-    '/official-api/v1',
+    '/official-api/gui/api/v1',
     UserTaskFormComponent,
     WorkflowPageComponent,
     { 'header': HeaderComponent },
@@ -116,6 +116,34 @@ and supplies the users the shell lets you switch between.
 It answers the real interfaces rather than pretending to, which is why it is an application and not
 a mock inside the shell: what it answers has to be what the cockpit answers, or a form works here
 and not there.
+
+Each system the simulator plays gets a prefix of its own, and the path of the original goes below
+it. The cockpit's official GUI API has the prefix `/official-api`, so the simulator answers it at
+`/official-api/gui/api/v1`, where the cockpit answers `/gui/api/v1`. Of that API it answers a user
+task, the task list, a case, the case list and the tasks of a case. It also answers the user signed
+in at `/app/current-user`, with their groups completed by the group hierarchies of the registered
+workflow modules as the cockpit does it, and the notification settings of that user below
+`/notifications`. It sends no notifications, so it offers no medium, and it keeps the settings in
+memory only.
+
+A workflow module which calls the official GUI API with the generated client points it at the
+simulator by one key, the address with the prefix:
+
+```yaml
+spring:
+  http:
+    serviceclient:
+      official-gui-api:
+        base-url: http://localhost:8079/official-api
+```
+
+The client adds `/gui/api/v1` itself, as it does for the cockpit.
+
+What only the simulator answers, the last report about a user task at `/simulator-api` and the
+switch of users at `/dev-shell/user`, is described in an OpenAPI file of its own,
+`apis/dev-shell-simulator-api/openapi/dev-shell-simulator-api.yaml`. It is also inside the jar
+`io.vanillabp.businesscockpit:dev-shell-simulator-api-client`, so a test or a dev shell generates its
+client from it.
 
 Download the runnable jar of `io.vanillabp.businesscockpit:dev-shell-simulator` and write the users
 you want to look at your screens as:
