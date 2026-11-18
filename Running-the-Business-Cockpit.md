@@ -31,12 +31,13 @@ A MongoDB, described below.
 
 Java 21.
 
-And, for the demo profile `local`, something serving the user directory. That profile has no users
-of its own: it loads them at startup from `http://localhost:8079/dev-shell/user/all`, and a start
-which cannot reach that address fails. Two of the repository's own tools answer there, the simulator
-and the [dev shell simulator](Developing-UI-components-locally#the-dev-shell-simulator), and the
-simulator is the one started below. A real deployment answers this from its identity provider
-instead, which [Security](Security) describes.
+And, for the demo profile `local`, the simulator of the repository. That profile has no users of
+its own: it loads them at startup from `http://localhost:8079/dev-shell/user/all`, and a start which
+cannot reach that address fails. The simulator answers there, and it is also the OpenID Connect
+provider a person logs in at. The
+[dev shell simulator](Developing-UI-components-locally#the-dev-shell-simulator) serves the users as
+well, but it is no provider, see [Without the simulator](#without-the-simulator). A real deployment
+has its own identity provider instead, which [Security](Security) describes.
 
 ## MongoDB
 
@@ -137,7 +138,8 @@ to write, because it is the one the cockpit does not warn about.
 
 ## Starting it
 
-First the simulator, which serves the user directory. The cockpit brings none of its own: outside
+First the simulator, which serves the user directory and the login. The cockpit brings no
+directory of its own: outside
 the demo profile it expects an identity provider, usually one speaking OpenID Connect, and
 [Security](Security) says how that is put in front of it. The profile `local` fills that seam with a
 bean which loads the users over HTTP from `dev-shell-simulator.users-uri`, by default
@@ -162,12 +164,33 @@ java -Dspring.profiles.active=local -jar bc.jar
 same start.
 
 Up to 0.8.x the user interface is at [http://localhost:8080/](http://localhost:8080/) and asks
-for a user name and a password. Take `test` and `test`. Every user of the local directory has the
-password `test`, which is one of the reasons this profile is for a demo and not for a deployment.
-What you see then are two empty lists. Nothing has been reported yet.
+for a user name and a password. Take `test` and `test`. What you see then are two empty lists.
+Nothing has been reported yet.
 
 A jar of 1.0.0 or later has no user interface, see [Releases](Releases#up-to-100). Its APIs answer
-at the same address and take the same login.
+at the same address. A page you open there sends the browser to the login form of the simulator, on
+port 8079. Take `test` and `test` there too. Every user of the simulator has the password `test`,
+which is one of the reasons this profile is for a demo and not for a deployment. After the login the
+browser comes back to the cockpit with the cookie `bc`, and every request of the GUI API from that
+browser is logged in. A request of the GUI API without a login gets 401 and no redirect, because a
+program cannot follow a login form.
+
+The simulator forgets the person once the login is done. So the next login asks again, and you can
+log in as another user of the simulator. `/logout` at the cockpit removes the cookie.
+
+### Without the simulator
+
+The profile `basic-auth` logs a person in with a user name and a password, `test` for every user,
+instead of sending the browser to the simulator. Use it with the dev shell simulator, which serves
+the users but is no provider, and for `curl` and other scripts:
+
+```sh
+java -Dspring.profiles.active=local,basic-auth -jar bc.jar
+curl -u test:test http://localhost:8080/gui/api/v1/app/current-user
+```
+
+The answer carries the cookie `bc`, and a script can send that cookie instead of the password from
+then on.
 
 ## What the first start tells you
 

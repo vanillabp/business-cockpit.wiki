@@ -110,7 +110,9 @@ The third is the login. The library brings none any more: the chains `guiHttpSec
 moved into `container`. A derived cockpit which relied on them writes these beans itself.
 [Building a custom Business Cockpit](Building-a-custom-Business-Cockpit#the-beans-nobody-else-can-write-for-you)
 says what happens without them, and [Security](Security#putting-an-identity-provider-in-front-of-it)
-shows them.
+shows them. `container` itself logs a person in by OpenID Connect now, at the simulator of the
+repository in the profile `local`, and the profile `basic-auth` keeps the login by user name and
+password. The token stays the cockpit's own JWT in the cookie.
 
 One configuration change in this release stops a cockpit from booting, and it is worth checking
 before you deploy. A template directory now says where it is, with `classpath:` or `file:` in front

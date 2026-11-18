@@ -28,10 +28,17 @@ gets into the cockpit.
 | Key | What it is |
 |---|---|
 | `spring.mongodb.uri` | The database. It has to be a replica set, because the live updates read its change stream. Writing the connection out in parts through `spring.mongodb.host` counts as well |
-| `business-cockpit.title-short` | The short name of this cockpit, shown in the user interface. The delivered application also uses it as the realm of the login prompt |
+| `business-cockpit.title-short` | The short name of this cockpit, shown in the user interface. With the profile `basic-auth`, the delivered application also uses it as the realm of the login prompt |
 | `bpms-api.username`, `bpms-api.password` | The account a workflow module reports with. The chain `bpmsApiHttpSecurity` of the delivered application is built from it. Without it that chain is left out and both lists stay empty |
 | `bpms-api.realm-name` | The realm that account is asked for in, `BPMS-API` in the delivered application |
 | `business-cockpit.jwt.hmacSHA256-base64` | The key the session token is signed with. Without it a key is generated per start, which logs everybody out on a restart |
+
+The delivered application logs a person in at an OpenID Connect provider. It is named with the
+Spring Boot keys `spring.security.oauth2.client.registration.<id>.*` and
+`spring.security.oauth2.client.provider.<id>.*`. The profile `local` names the simulator of the
+repository on port 8079. Without a provider the start stops and says which keys to write, or to add
+the profile `basic-auth` for a login by user name and password. See
+[Security](Security#putting-an-identity-provider-in-front-of-it).
 
 Note the spelling of the MongoDB key. Spring Boot 4 moved these settings out of `spring.data.mongodb`, so the key version 1 used is no longer read at all.
 

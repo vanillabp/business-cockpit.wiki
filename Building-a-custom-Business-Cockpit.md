@@ -204,8 +204,10 @@ The two security chains. The library protects neither the user interface's API n
 your application writes both chains:
 
 * `guiHttpSecurity` logs a person in and stores the login in the cookie of the cockpit. In
-  `container` this is HTTP basic, and every user's password is `test`. That is a demo, and a
-  deployment puts an identity provider here.
+  `container` this is a login by OpenID Connect, at the simulator of the repository in the profile
+  `local`. With the profile `basic-auth` it is HTTP basic, and every user's password is `test`.
+  Both are a demo. A deployment names its own identity provider with the Spring Boot keys
+  `spring.security.oauth2.client.*`, and the chain of `container` works with it as it is.
 * `bpmsApiHttpSecurity` lets the workflow modules in, which report to the BPMS API. In `container`
   this is HTTP basic for the one account `bpms-api.username` and `bpms-api.password`.
 
@@ -234,7 +236,8 @@ Everything `container` adds to the library, and whether your application needs i
 | A main class with `@SpringBootApplication` | `BusinessCockpitStandaloneApplication` | Writes its own, see [Setting the application up](#setting-the-application-up) |
 | The five GUI API controllers | `tasklist`, `workflowlist` and `workflowmodules` below `api/v1` | Writes its own, see [The controllers you write yourself](#the-controllers-you-write-yourself) |
 | The demo user directory of the profile `local` | `users/local` | Writes its own |
-| The chain `guiHttpSecurity` with HTTP basic, its users with the password `test`, and logging out at `/logout` | `security/GuiSecurityConfiguration` | Writes its own, usually with an identity provider |
+| The chain `guiHttpSecurity` with the login by OpenID Connect at the provider of `spring.security.oauth2.client.*`, the login by HTTP basic of the profile `basic-auth` with the password `test`, and logging out at `/logout` | `security/GuiSecurityConfiguration` | Writes its own, usually like the chain by OpenID Connect |
+| The provider and the client of the profile `local`: the simulator on port 8079 | `application-local.yaml` | Names its own identity provider |
 | The bean `userDetailsProvider` | `security/GuiSecurityConfiguration` | Writes its own. `JwtUserDetailsProvider` is enough for most |
 | The chain `bpmsApiHttpSecurity` with HTTP basic and its one user | `security/BpmsApiSecurityConfiguration` | Writes its own |
 | Who may fetch `/assets/**` and `/static/**` without a login | in `guiHttpSecurity` | Decides in its own chain. The paths are constants of the library |

@@ -3,9 +3,11 @@ that. One login, one address in the browser, and every part knows who is looking
 says how that works and what each part decides.
 
 The library brings no login. The application writes it, in two security chains. The delivered
-application `container` asks for a user name and a password and takes its users from a directory it
-fetches at startup. That is a demo. A deployment writes its chain with an identity provider, which
-the last section describes.
+application `container` sends the browser to an OpenID Connect provider. In its profile `local` that
+is the simulator of the repository, which shows a login form, and the users come from a directory
+`container` fetches at startup. That is a demo. A deployment names its own identity provider, which
+the section [Putting an identity provider in front of it](#putting-an-identity-provider-in-front-of-it)
+describes.
 
 1. [Logging in and the token](#logging-in-and-the-token)<br>
    What the cockpit issues, what is in it, and how long it lasts.
@@ -28,9 +30,12 @@ the last section describes.
 
 ## Logging in and the token
 
-There is no login page of the cockpit's own. In the delivered application, any request to the user
-interface's API asks for HTTP basic authentication, and the answer carries a cookie the browser
-sends from then on. Every login of an application ends in this cookie. The cookie
+There is no login page of the cockpit's own. In the delivered application, a page without a login
+sends the browser to the identity provider, and the answer after the login carries a cookie the
+browser sends from then on. A request to the user interface's API without a login gets 401, so a
+user interface sends the whole browser to the login. With the profile `basic-auth` the delivered
+application asks for HTTP basic authentication instead, and the answer carries the same cookie.
+Every login of an application ends in this cookie. The cookie
 holds a JWT, signed with HMAC-SHA256 and the key `business-cockpit.jwt.hmacSHA256-base64`.
 
 The token says who the user is and when they logged in. It carries neither their groups nor
@@ -477,17 +482,39 @@ up on what happened in between.
 
 ## Putting an identity provider in front of it
 
-Basic authentication with a directory loaded at startup is what the delivered application does, and
-it is meant for a demo. Everything else is in place already: the cockpit's own security is
-[Spring Security](https://spring.io/projects/spring-security), so whatever it can talk to, the
-cockpit can talk to.
+The delivered application logs a person in by OpenID Connect, at the simulator of the repository,
+with a directory loaded at startup. That is meant for a demo, but the chain is the one a deployment
+writes. Name your provider with the Spring Boot keys, and the chain works with it as it is:
+
+```yaml
+spring:
+  security:
+    oauth2:
+      client:
+        registration:
+          my-provider:
+            client-id: business-cockpit
+            client-secret: ${BC_CLIENT_SECRET}
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scope: [ openid, profile ]
+        provider:
+          my-provider:
+            issuer-uri: https://login.example.com/realms/business-cockpit
+            user-name-attribute: preferred_username
+```
+
+The id of the user is the claim of `user-name-attribute`, `sub` if you leave it out. It becomes the
+subject of the cockpit's token, so your user directory has to know the user by it. The cockpit's
+own security is [Spring Security](https://spring.io/projects/spring-security), so whatever it can
+talk to, the cockpit can talk to.
 
 The library brings no security chain, so your application writes two. The module `container` is
 the reference for both, in `GuiSecurityConfiguration` and `BpmsApiSecurityConfiguration`. Give them
 the names `guiHttpSecurity` and `bpmsApiHttpSecurity`. The application starts without them, and on
 every start the log names each one it does not find.
 
-The chain of the user interface:
+The chain of the user interface, with a login by OpenID Connect:
 
 ```java
 @Bean
@@ -495,6 +522,7 @@ The chain of the user interface:
 public SecurityFilterChain guiHttpSecurity(
         final JwtSecurityContextRepository securityContextRepository,
         final JwtMapper<? extends JwtAuthenticationToken> jwtMapper,
+        final ClientRegistrationRepository providers,
         final HttpSecurity http) throws Exception {
 
     // reads the JWT cookie on every following request; do not turn this into a bean, or
@@ -505,8 +533,25 @@ public SecurityFilterChain guiHttpSecurity(
     final var jwtRenewalFilter = new JwtRenewalFilter(
             applicationProperties.getJwt(), jwtMapper,
             WebSecurityConfiguration.updatesRequestMatcher);
+    // PKCE for a client with a secret too; Spring Authorization Server and the current
+    // advice for OAuth ask for it
+    final var authorizationRequests = new DefaultOAuth2AuthorizationRequestResolver(
+            providers, OAuth2AuthorizationRequestRedirectFilter.DEFAULT_AUTHORIZATION_REQUEST_BASE_URI);
+    authorizationRequests.setAuthorizationRequestCustomizer(
+            OAuth2AuthorizationRequestCustomizers.withPkce());
+    // writes the login into the cookie of the cockpit; see below why this is no
+    // call of oauth2Login's securityContextRepository
+    final var writeTheLoginIntoTheCookie = new ObjectPostProcessor<OAuth2LoginAuthenticationFilter>() {
+        @Override
+        public <O extends OAuth2LoginAuthenticationFilter> O postProcess(final O filter) {
+            filter.setSecurityContextRepository(securityContextRepository);
+            return filter;
+        }
+    };
 
     http
+            .csrf(AbstractHttpConfigurer::disable)
+            .cors(AbstractHttpConfigurer::disable)
             .anonymous(AbstractHttpConfigurer::disable)
             .authorizeHttpRequests(requests -> requests
                     .requestMatchers(
@@ -518,8 +563,15 @@ public SecurityFilterChain guiHttpSecurity(
                     .permitAll()
                     .anyRequest()
                     .authenticated())
+            // a program gets 401, only a page is sent to the provider
+            .exceptionHandling(exceptions -> exceptions
+                    .defaultAuthenticationEntryPointFor(
+                            new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
+                            PathPatternRequestMatcher.pathPattern("/gui/api/**")))
             .oauth2Login(login -> login
-                    .securityContextRepository(securityContextRepository))
+                    .authorizationEndpoint(endpoint -> endpoint
+                            .authorizationRequestResolver(authorizationRequests))
+                    .withObjectPostProcessor(writeTheLoginIntoTheCookie))
             .logout(logout -> { /* whatever your environment needs */ })
             .addFilterAfter(jwtSecurityFilter, BasicAuthenticationFilter.class)
             .addFilterAfter(jwtRenewalFilter, PassiveJwtSecurityFilter.class);
@@ -536,6 +588,17 @@ current user, the static files and the proxy path are asked for before anybody i
 `expires-duration` even while somebody works. And
 `JwtSecurityContextRepository` stays as the place the token is written, so the login ends in the
 cookie the rest of the cockpit reads.
+
+`oauth2Login(login -> login.securityContextRepository(..))` looks like the place to name the
+repository, but it has no effect. While Spring Security builds the chain, it replaces that
+repository with the one of the whole chain, which keeps the login in the HTTP session. The browser
+notices nothing. But no cookie is written, so a workflow module behind the proxy does not know the
+user, and the login is never renewed. The post processor above runs after the replacement. A login
+by HTTP basic has no such trap: `httpBasic(basic -> basic.securityContextRepository(..))` works.
+
+The answer 401 for the GUI API matters as much. A `fetch` of a user interface would follow a
+redirect to the provider and fail there. With 401 the user interface knows that the login is gone
+and sends the whole browser to it.
 
 Take the matchers of `WebSecurityConfiguration` as they are, and do not widen one. The matcher of
 the current user takes `/gui/api/v1/app/current-user` and nothing below it. Below it are the
