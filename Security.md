@@ -397,12 +397,21 @@ task among the ones the user may see. Nothing is written then, not even for the 
 list. Marking as read still works, because it only changes how the list shows the row. The 404 comes
 first: a task the user may not see gets 404, whether it ended or not.
 
+Nobody can work on a task whose process instance is suspended, until the BPMS activates it again.
+A task is suspended while its `suspendedAt` is set. Claiming it, giving it back, assigning it and
+unassigning it are refused with 409, and so is a list of ids which holds such a task among the ones
+the user may see. Nothing is written then, not even for the other tasks of that list. Setting the
+follow-up date, writing the note and marking as read or unread still work, because they help the
+users to organize their work and do not move the task on.
+
 Only the assignee can give a task back. Giving back a task which another user claimed is refused
 with 400, and so is a list of ids which holds such a task among the ones the user may see. Again
 nothing is written, not even for the user's own tasks of that list. A task without an assignee can
-be given back, and nothing changes. The order is 404 first, then 409 for a task which has ended,
-then 400. The 400 and the 409 of claiming and giving back carry a plain text body which says why,
-and it names no other user.
+be given back, and nothing changes.
+
+The answers come in this order: 404 for a task the user may not see, 409 for a task which has
+ended, 409 for a task which is suspended, then 400. Every 409 of claiming, giving back, assigning
+and unassigning, and the 400, carry a plain text body which says why, and it names no user.
 
 A form of a workflow module answers differently: it refuses an answer for a task another user
 claimed with 409, see
