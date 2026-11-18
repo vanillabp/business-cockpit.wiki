@@ -97,6 +97,9 @@ cockpit is only the place it is shown in.
 1. [User task forms and status sites](User-task-forms-and-status-sites)<br>
    Serving a form through module federation, the components of `bc-shared`, and the columns of the
    two lists.
+1. [Loading the parts of a workflow module](Loading-the-parts-of-a-workflow-module)<br>
+   The manifest, data entries and visual entries, and how the registry and the loader of a cockpit
+   user interface bring them into a page.
 1. [Developing UI components locally](Developing-UI-components-locally)<br>
    The dev shell for React and for Angular, and the dev shell simulator which stands in for the
    cockpit.
