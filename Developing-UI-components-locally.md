@@ -1,117 +1,131 @@
-Writing a form against a running cockpit is slow work. Module federation and hot module replacement
-do not get along, so every change means building the bundle again and reloading the browser, and the
-cockpit and a database have to be up for any of it.
+A cockpit loads the parts of a workflow module at runtime. It reads the module's `bc-manifest.json`
+and loads each part with `import()`, as
+[Loading the parts of a workflow module](Loading-the-parts-of-a-workflow-module) describes. The
+cockpit loads built files, not your sources. So hot module replacement does not work there: every
+change to a form needs a new build of the module and a reload in the browser. And a cockpit, a
+MongoDB and a BPMS have to run for any of it.
 
-The dev shell is the way out. It is a small web application which imports your components the
-ordinary way, so the dev server can swap them as you type. Behind it stands the dev shell simulator,
-which answers the questions the cockpit would answer. Neither a cockpit nor a BPMS is running while
-you work.
+The dev shell is the way out. It is a small web application which stands in for the cockpit while
+you write a form. Behind it runs the dev shell simulator, which answers what the cockpit would
+answer. Neither a cockpit nor a BPMS runs while you work.
 
-The dev shells for React, Angular and Vue are no longer in the cockpit repository. A dev shell has
-to fit the user interface it stands in for, so each one moves to the repository of that interface.
-The packages published so far stay on npmjs.com, and their sources are in the Git history of the
-cockpit repository. The dev shell simulator stays in the cockpit repository.
+Up to version 0.8 the cockpit loaded modules with webpack module federation. The packages
+`@vanillabp/bc-dev-shell-react`, `@vanillabp/bc-dev-shell-angular` and `@vanillabp/bc-dev-shell-vue`
+on npmjs.com belong to that time and do not work with ES modules.
 
-1. [The webpack switch](#the-webpack-switch)<br>
-   One condition deciding whether the build is a dev shell or a federated module.
-1. [React](#react)<br>
-   The package, the bootstrap call, and what it renders.
-1. [Angular](#angular)<br>
-   The same for Angular, and what the cockpit cannot do with it yet.
+1. [What you build](#what-you-build)<br>
+   ES modules and a manifest, the same build for the dev shell and for the cockpit.
+1. [The dev shell](#the-dev-shell)<br>
+   What it does, where it comes from, and where it differs from the cockpit on purpose.
 1. [The dev shell simulator](#the-dev-shell-simulator)<br>
-   Running it, giving it users, and pointing your application at it.
+   Running it, giving it users, and pointing your workflow module at it.
 1. [The proxy your dev server needs](#the-proxy-your-dev-server-needs)<br>
-   The two paths, without which the shell stays empty.
+   The paths the dev server forwards, without which the shell stays empty.
+1. [Running the backend of the module next to it](#running-the-backend-of-the-module-next-to-it)<br>
+   The simulator, the workflow module and the dev shell, each in a terminal of its own.
+1. [Developing inside the cockpit instead](#developing-inside-the-cockpit-instead)<br>
+   What you gain and what it costs.
 
-## The webpack switch
+## What you build
 
-One project builds both, and the environment decides which. In development the entry point is the
-dev shell; for a production build the module federation plugin is added and the public path is set:
+A workflow module builds its user interface once, the same way for every cockpit. Each part is an
+ES module of its own, an entry. A data entry is plain JavaScript without a framework and says what
+to show. A visual entry defines the web components which show it. The build writes one file per
+entry, with a hash of its content in the name, and then writes `bc-manifest.json`, which names the
+entries. [Loading the parts of a workflow module](Loading-the-parts-of-a-workflow-module) has the
+rules for the entries, the manifest and the names of the web components.
 
-```javascript
-process.env.NODE_ENV !== 'production'
-  ? { entry: './test/index.tsx' }                  // run the dev shell
-  : { output: { publicPath: '/wm/TestModule/' } }  // build the federated module
-```
+The cockpit frontend blueprints in
+[vanillabp-blueprints](https://github.com/vanillabp-blueprints/blueprints) build this way, in
+React, Vue and Angular. Start from one of them. Their build is plain npm, and these are the scripts
+which matter here:
 
-The production branch does two things more, which are easy to forget: it removes
-`HtmlWebpackPlugin` and `MiniCssExtractPlugin`, because a federated module is not a page of its own,
-and it adds `ModuleFederationPlugin`. The whole configuration is on
-[User task forms and status sites](User-task-forms-and-status-sites), and
-`development/simulator/src/main/webapp-react` in the Git history of the cockpit repository is the
-worked example.
+|         Script          |                                       What it does                                        |
+|-------------------------|-------------------------------------------------------------------------------------------|
+| `build:micro-frontends` | builds the entries with esbuild and writes `bc-manifest.json` into `dist/micro-frontends` |
+| `check:entries`         | runs `bc-check-entries` of the module kit on that manifest                                |
+| `test`                  | browser tests which load the build with the module host, as a cockpit does                |
 
-## React
+`bc-check-entries` fails the build when a data entry imports a framework or a bare module name, or
+when an entry the manifest names has no file. The browser tests load the build through
+`createModuleHost` of `@vanillabp/bc-module-host`, the same loader a cockpit uses. So a part which
+works in these tests loads in a cockpit, and you need no cockpit to find out.
 
-The package is `@vanillabp/bc-dev-shell-react`. Your `test/index.tsx` hands it the parts your
-federated module exposes:
+The dev shell does not replace this build. You still build and test the module before you deliver
+it. The dev shell is for the time in between, while you change a form many times an hour.
 
-```typescript
-import { bootstrapDevShell } from '@vanillabp/bc-dev-shell-react';
-import { theme } from '@vanillabp/bc-shared';
-import { UserTaskForm } from '../src/UserTaskForm';
-import { UserTaskListCell, userTaskListColumns } from '../src/UserTaskList';
-import { WorkflowListCell, workflowListColumns } from '../src/WorkflowList';
-import { WorkflowPage } from '../src/WorkflowPage';
-import { Header } from '../src/Header';
+## The dev shell
 
-bootstrapDevShell(
-    'root',                                              // the HTML element to render into
-    { id: 'TestModule', version: '1.0', uri: '' },       // the workflow module you stand for
-    theme,                                               // the Grommet theme to render with
-    '/official-api/gui/api/v1',                                  // where the data behind the components comes from
-    UserTaskForm,
-    userTaskListColumns,
-    UserTaskListCell,
-    workflowListColumns,
-    WorkflowListCell,
-    WorkflowPage,
-    { 'Header': Header });                               // optional: your other exposed parts
-```
+The dev shell simulates the Business Cockpit for the developer of a module. It is written in the
+framework of the module and imports the module's components directly from their source files, not
+through the built visual entry. So the dev server swaps a component while you type.
 
-Start the dev server and you get a small application listing your components. Pick a user task and
-your form renders with a real task behind it, taken from what your application reported to the
-simulator. The extra parts get a page each, so a header button can be built here too.
+It still draws each component the way the cockpit does: inside a host element with the name the
+data entry returned, with an open shadow root, inside the same layout boxes of the page, and with
+the theme of the cockpit. A form which works and looks right in the dev shell has to work and look
+the same in the cockpit. Where the two differ, the dev shell has a bug.
 
-The theme is a parameter rather than a default, which is what lets you develop a form against the
-theme the cockpit it will run in actually uses.
+What it does:
 
-## Angular
+- It asks the data entries of the module, `UserTaskForm`, `WorkflowPage` and the others, with a
+  real user task or case, as the cockpit does. It checks every web component name in the answer by
+  the same rule as the cockpit, so a wrong name shows up here and not only in the cockpit.
+- It takes the user tasks and the cases from the official GUI API of the simulator, through a
+  generated client. There is no file with sample data.
+- It hands the components `BcUserTask` and `BcWorkflow` with the same functions as the cockpit,
+  `sendTo`, `receiveMessage` and `showNotification` included.
+- It lets you choose a user from the users of the simulator, switch to another one, and choose no
+  user at all.
+- It offers every extension point of the cockpit, not only the page of a user task and of a case.
+  A header button shows in a header, and a dialog opens modally.
+- Its start page lists only the workflow modules the chosen user sees, see
+  [Which workflow modules a user sees](#which-workflow-modules-a-user-sees).
 
-The Angular dev shell is `@vanillabp/bc-dev-shell-angular`. It takes fewer parameters, because
-Angular bootstraps the application itself:
+### Where the dev shell comes from
 
-```typescript
-import { appConfig } from '@vanillabp/bc-dev-shell-angular';
+A dev shell has to fit the user interface it stands in for, so it lives with that user interface.
+A cockpit generated with the skill
+[`business-cockpit-creator`](https://github.com/vanillabp/business-cockpit/tree/main/skills/business-cockpit-creator)
+brings one dev shell package for each framework its workflow modules use,
+`<scope>/bc-dev-shell-<framework>`, with the scope of your organisation. It takes the theme and the
+types from the same packages as the cockpit. Its entry point follows the framework:
+`bootstrapDevShell(elementId, options)` for React, an application config and a bootstrap function
+for Angular, a component or a plugin for Vue. What you hand it is the same everywhere:
 
-bootstrapApplication(AppComponent, appConfig(
-    '/official-api/gui/api/v1',
-    UserTaskFormComponent,
-    WorkflowPageComponent,
-    { 'header': HeaderComponent },
-    [ provideHttpClient() ]));
-```
+- the address of the GUI API, `/official-api/gui/api/v1` with the simulator,
+- the functions of your data entries, imported from their source files,
+- your components, by the names of their web components,
+- the style your web components write into their shadow roots,
+- the id of your workflow module.
 
-Your components take their data as inputs, `@Input() userTask: BcUserTask` in the form and
-`@Input() workflow: BcWorkflow` on the page, and the shell resolves the object before it renders
-them. `development/simulator/src/main/webapp-angular` in the Git history of the cockpit repository
-is the example.
+The Business Cockpit repository itself publishes no dev shell package for ES modules. So the user
+task blueprints have no dev shell yet, and their `npm run start` says so. The blueprint
+`cockpit-process-driver-frontend` has a small dev shell of its own. It loads the built
+micro-frontends with the module host, builds again when a source file changes, and needs a reload of
+the page to show the change. It is a starting point for one purpose, not a replacement for the dev
+shell of a generated cockpit.
 
-One thing has to be said plainly. The dev shell works, and the cockpit cannot load the result of an
-Angular build. The cockpit loads a webpack module federation container, and an Angular build
-produces something else, custom elements for instance. So an Angular workflow module can be
-developed against the dev shell and cannot be shown inside the delivered cockpit today. If you are
-choosing a framework for a module which has to appear in the cockpit, choose React.
+### Where it differs from the cockpit on purpose
 
-There is a Vue dev shell as well, `@vanillabp/bc-dev-shell-vue`, built on PrimeVue.
-The same limitation applies to it.
+Know these differences, so you do not believe a form passed a check the dev shell never makes:
+
+- There are no live updates. The simulator has no update stream.
+- Nobody logs in. You choose a user, and the simulator writes a real token into the cookie the
+  cockpit uses, but its data paths check nothing.
+- The rules of the cockpit for who sees which user task or case are not copied. Only the list of
+  workflow modules follows them.
+- The GUI API has a prefix, `/official-api/gui/api/v1` instead of `/gui/api/v1`. Only the address
+  of the client changes.
+- Claim, assign and the other actions which change a user task are not simulated. The dev shell
+  says so when a form calls one.
 
 ## The dev shell simulator
 
-The dev shell renders your components; something has to give them a user task to render. That is the
-dev shell simulator, a small Spring Boot application which plays the two halves of the cockpit your
-components touch. It takes the reports your application sends, serves them back to the dev shell,
-and supplies the users the shell lets you switch between.
+The dev shell renders your components. Something has to give them a user task to render. That is
+the dev shell simulator, a small Spring Boot application which plays the two halves of the cockpit
+your components touch. It takes the reports your workflow module sends, serves them back to the dev
+shell, and supplies the users the shell lets you switch between. It runs on port 8079 and keeps
+everything in H2.
 
 It answers the real interfaces rather than pretending to, which is why it is an application and not
 a mock inside the shell: what it answers has to be what the cockpit answers, or a form works here
@@ -123,8 +137,8 @@ it. The cockpit's official GUI API has the prefix `/official-api`, so the simula
 task, the task list, a case, the case list and the tasks of a case. It answers the workflow modules
 the user signed in sees at `/workflow-module`, see
 [Which workflow modules a user sees](#which-workflow-modules-a-user-sees). It also answers the user
-signed in at `/app/current-user`, with their groups completed by the group hierarchies of the registered
-workflow modules as the cockpit does it, and the notification settings of that user below
+signed in at `/app/current-user`, with their groups completed by the group hierarchies of the
+registered workflow modules as the cockpit does it, and the notification settings of that user below
 `/notifications`. It sends no notifications, so it offers no medium, and it keeps the settings in
 memory only.
 
@@ -142,10 +156,10 @@ spring:
 The client adds `/gui/api/v1` itself, as it does for the cockpit.
 
 What only the simulator answers, the last report about a user task and the workflow modules of a
-named user at `/simulator-api` and the switch of users at `/dev-shell/user`, is described in an OpenAPI file of its own,
-`apis/dev-shell-simulator-api/openapi/dev-shell-simulator-api.yaml`. It is also inside the jar
-`io.vanillabp.businesscockpit:dev-shell-simulator-api-client`, so a test or a dev shell generates its
-client from it.
+named user at `/simulator-api` and the switch of users at `/dev-shell/user`, is described in an
+OpenAPI file of its own, `apis/dev-shell-simulator-api/openapi/dev-shell-simulator-api.yaml`. It is
+also inside the jar `io.vanillabp.businesscockpit:dev-shell-simulator-api-client`, so a test or a
+dev shell generates its client from it.
 
 Download the runnable jar of `io.vanillabp.businesscockpit:dev-shell-simulator` and write the users
 you want to look at your screens as:
@@ -172,9 +186,9 @@ java -jar dev-shell-simulator-*-runnable.jar --spring.config.additional-location
 ```
 
 The groups matter. A form which shows a button to one group and not to another is exactly what the
-user switch on the shell's main page is for.
+user switch of the dev shell is for.
 
-Then point your application at it instead of at a cockpit:
+Then point your workflow module at it instead of at a cockpit:
 
 ```yaml
 vanillabp:
@@ -184,7 +198,8 @@ vanillabp:
 ```
 
 The address ends with the port. The adapter adds the path of the cockpit's API, `/bpms/api/v1_1`,
-by itself, and that path is the one the simulator answers.
+by itself, and that path is the one the simulator answers. A report to version 1 at `/bpms/api/v1`
+gets a 404, so a module whose adapter still reports version 1 needs a current adapter.
 
 Everything the simulator holds lives in H2 in memory, so the drop-downs of the dev shell are empty
 after every restart of it. Give H2 a file and they survive:
@@ -200,8 +215,8 @@ engine. Delete the file when that starts confusing you.
 
 ### Extending the simulator
 
-A project which needs more than the simulator answers, for example a few endpoints of its own,
-extends it with an application of its own:
+A project which needs more than the simulator answers, for example the answers of a system the
+module talks to, extends it with an application of its own:
 
 ```java
 @SpringBootApplication
@@ -236,7 +251,7 @@ curl http://localhost:8079/simulator-api/usertask/<user-task-id>/report
 
 The answer is the last report which created, updated or ended the task, exactly as your module sent
 it. A suspension or an activation does not replace it. A test of your module can read it the same
-way. No cockpit answers this path, only the simulator.
+way. No cockpit answers this path, only the simulator, so never use it in a form.
 
 ### Which workflow modules a user sees
 
@@ -249,7 +264,7 @@ The groups of a user are completed by the group hierarchies of all registered mo
 
 The simulator answers this list the same way. For the user you switched to, it is at
 `/official-api/gui/api/v1/workflow-module`, as the cockpit answers it at `/gui/api/v1/workflow-module`.
-A dev shell which lets you choose a workflow module on its main page takes the list from there, so
+A dev shell which lets you choose a workflow module on its start page takes the list from there, so
 it offers only the modules the chosen user sees. A test of your module names the user instead and
 needs no login cookie:
 
@@ -267,26 +282,49 @@ of the module, starting at 0. An unknown user is answered with 404.
 
 ## The proxy your dev server needs
 
-The dev shell asks for two paths, and your dev server has to forward both to the simulator:
+The dev shell runs on the dev server of your framework, the simulator on port 8079. So that the
+cookie of the chosen user travels along and the browser sees only one origin, the dev server
+forwards these paths:
 
-```javascript
-module.exports = {
-  devServer: {
-    proxy: {
-      '/official-api': {
-        target: 'http://localhost:8079',
-        secure: false,
-        changeOrigin: true,
-      },
-      '/dev-shell': {
-        target: 'http://localhost:8079',
-        secure: false,
-        changeOrigin: true,
-      },
-    },
-  },
-};
-```
+|        Path        |                               Target                               |
+|--------------------|--------------------------------------------------------------------|
+| `/official-api/**` | `http://localhost:8079`, the user tasks and the cases              |
+| `/dev-shell/**`    | `http://localhost:8079`, the users to switch between               |
+| `/wm/<id>/**`      | your workflow module, when your forms call their own backend there |
 
-`/official-api` is where the user tasks and the cases come from. `/dev-shell` is the user directory,
-and without it the user switch on the main page stays empty.
+Without `/dev-shell`, the user switch stays empty. Without `/official-api`, there is nothing to
+pick. The dev shell is a single-page application, so the dev server also answers unknown paths with
+its start page. The dev shell package of a generated cockpit brings this configuration for its dev
+server.
+
+The forms call their backend at `/wm/<workflowModuleId>/...`. In production the cockpit forwards
+these calls to the workflow module. During development the dev server does it, for example from
+`/wm/loan-approval/` to `http://localhost:8080/loan-approval/`. So a form calls the same paths in
+the dev shell and in production.
+
+## Running the backend of the module next to it
+
+You need no application with a database and no BPMS installation. The backend blueprints of the
+cockpit start the workflow module the way their tests do, with an embedded BPMS and a database in
+memory. Their READMEs say how, under "Running the backend for the development of the user
+interface". In short, with three terminals:
+
+1. Start the dev shell simulator, or the simulator of your module which extends it, on port 8079,
+   with your users.
+2. Start the workflow module. It reports to the simulator and answers on port 8080. In the Spring
+   Boot blueprints this is `mvn -pl loan-approval spring-boot:test-run` with the profile of a BPMS,
+   for example `-Dspring-boot.run.profiles=camunda7`.
+3. Start the dev shell with the dev server of your frontend.
+
+Then start a case of your process. Its first user task shows up in the drop-down of the dev shell,
+and you open its form there.
+
+## Developing inside the cockpit instead
+
+Some teams want to develop directly in the cockpit. The form then runs in the real cockpit, so no
+difference between the dev shell and the cockpit can hide. That is the advantage.
+
+It costs two things. The whole cockpit has to run, with MongoDB, where the dev shell needs only the
+simulator and its database in memory. And the cockpit loads your parts with `import()` from the
+built files, so it does not update them while you type. Every change needs a build of the module
+and a reload in the browser.

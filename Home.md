@@ -101,8 +101,8 @@ cockpit is only the place it is shown in.
    The manifest, data entries and visual entries, and how the registry and the loader of a cockpit
    user interface bring them into a page.
 1. [Developing UI components locally](Developing-UI-components-locally)<br>
-   The dev shell for React and for Angular, and the dev shell simulator which stands in for the
-   cockpit.
+   The ES modules a workflow module builds, the dev shell which shows its forms from the sources,
+   and the dev shell simulator which stands in for the cockpit.
 
 ### Versions
 
