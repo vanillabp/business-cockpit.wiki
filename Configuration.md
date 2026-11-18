@@ -256,7 +256,13 @@ vanillabp.workflow-modules.<workflow-module-id>.workflows.<bpmn-process-id>.task
 Only the cockpit adapter of one BPMS writes keys there, and only the keys that BPMS needs. The
 connection, the credentials and the client are never among them. The cockpit adapter uses the
 BPMS adapter's own configuration for those, so you write them once, at the BPMS adapter. The page of
-each cockpit adapter lists its keys and the levels at which it reads them.
+each cockpit adapter lists its keys and the levels at which it reads them. Today there are two, both
+read at the adapter id only:
+
+| Cockpit adapter | Key | What it is |
+|---|---|---|
+| Camunda 8 | `suspension-check-interval` | How often the cockpit asks the cluster about suspended workflows, see [the Camunda 8 page](https://github.com/vanillabp/business-cockpit-camunda8-adapter/wiki/Configuration#how-often-the-cockpit-asks-about-suspended-workflows) |
+| Process Engine API | `remembered-user-tasks` | How many delivered user tasks one node keeps in memory, see [the Process Engine API page](https://github.com/vanillabp/business-cockpit-process-engine-api-adapter/wiki/Configuration) |
 
 The keys on this page are not read per adapter. During a migration two BPMS run the same workflow,
 and the cockpit has to show it the same way for both. So `vanillabp.adapters.<adapter-id>.cockpit.template-path`
@@ -270,6 +276,8 @@ on Spring Boot while the application starts, and on Quarkus while the applicatio
 which nobody reads there ends the start, and the message says what to do:
 
 - a misspelled key is named, together with the key it was nearest to;
+- a key of a user task written below `tasks.<task>` is named, together with its place below
+  `user-tasks.<task>`. `tasks` is the word of the place per adapter only;
 - a key of version 1 is named, together with what became of it;
 - a key of this page written at the place per adapter is named, together with the place it belongs
   to;
