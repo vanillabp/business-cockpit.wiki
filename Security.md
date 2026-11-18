@@ -295,6 +295,10 @@ empty list, is seen by everybody. There is one bean per module, and two beans fo
 stop the application from starting. The workflow module may bring the bean itself, so the
 application does not have to know about it.
 
+The dev shell simulator answers the list of modules by the same rule, so a test of a workflow
+module can prove who sees it, see
+[Which workflow modules a user sees](Developing-UI-components-locally#which-workflow-modules-a-user-sees).
+
 The bean decides nothing else. It does not decide about the task list and the case list. Whether a
 user sees a task or a case is decided for each of them, from what was reported about it, see the
 next two sections. So a user who may not see a module may still see its tasks and cases. And it

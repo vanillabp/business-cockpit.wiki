@@ -120,8 +120,10 @@ and not there.
 Each system the simulator plays gets a prefix of its own, and the path of the original goes below
 it. The cockpit's official GUI API has the prefix `/official-api`, so the simulator answers it at
 `/official-api/gui/api/v1`, where the cockpit answers `/gui/api/v1`. Of that API it answers a user
-task, the task list, a case, the case list and the tasks of a case. It also answers the user signed
-in at `/app/current-user`, with their groups completed by the group hierarchies of the registered
+task, the task list, a case, the case list and the tasks of a case. It answers the workflow modules
+the user signed in sees at `/workflow-module`, see
+[Which workflow modules a user sees](#which-workflow-modules-a-user-sees). It also answers the user
+signed in at `/app/current-user`, with their groups completed by the group hierarchies of the registered
 workflow modules as the cockpit does it, and the notification settings of that user below
 `/notifications`. It sends no notifications, so it offers no medium, and it keeps the settings in
 memory only.
@@ -139,8 +141,8 @@ spring:
 
 The client adds `/gui/api/v1` itself, as it does for the cockpit.
 
-What only the simulator answers, the last report about a user task at `/simulator-api` and the
-switch of users at `/dev-shell/user`, is described in an OpenAPI file of its own,
+What only the simulator answers, the last report about a user task and the workflow modules of a
+named user at `/simulator-api` and the switch of users at `/dev-shell/user`, is described in an OpenAPI file of its own,
 `apis/dev-shell-simulator-api/openapi/dev-shell-simulator-api.yaml`. It is also inside the jar
 `io.vanillabp.businesscockpit:dev-shell-simulator-api-client`, so a test or a dev shell generates its
 client from it.
@@ -235,6 +237,33 @@ curl http://localhost:8079/simulator-api/usertask/<user-task-id>/report
 The answer is the last report which created, updated or ended the task, exactly as your module sent
 it. A suspension or an activation does not replace it. A test of your module can read it the same
 way. No cockpit answers this path, only the simulator.
+
+### Which workflow modules a user sees
+
+The cockpit lists a workflow module only for some users, and a cockpit user interface loads the
+parts of a module which belong to no case from this list, for example a button in its header. Your
+module decides who is on the list with the groups it registers, see
+[Who sees which workflow module](Security#who-sees-which-workflow-module). A module which registered groups is
+listed for the members of one of them. A module which registered no groups is listed for everybody.
+The groups of a user are completed by the group hierarchies of all registered modules first.
+
+The simulator answers this list the same way. For the user you switched to, it is at
+`/official-api/gui/api/v1/workflow-module`, as the cockpit answers it at `/gui/api/v1/workflow-module`.
+A dev shell which lets you choose a workflow module on its main page takes the list from there, so
+it offers only the modules the chosen user sees. A test of your module names the user instead and
+needs no login cookie:
+
+```shell
+curl "http://localhost:8079/simulator-api/workflow-module?user=jane"
+```
+
+```json
+{ "modules": [ { "id": "loan-approval", "version": 0, "uri": "/wm/loan-approval" } ] }
+```
+
+The answer has the form of the cockpit's answer. The `uri` is the path below which a user interface
+reaches the module, not the address the module registered. The `version` counts the registrations
+of the module, starting at 0. An unknown user is answered with 404.
 
 ## The proxy your dev server needs
 
