@@ -52,7 +52,7 @@ One dependency:
 
 It carries no version because the cockpit's BOM names it. The library's parent is
 `io.vanillabp:release-parent`, which brings no Spring, so the library pins Spring Boot, Spring
-Cloud, VanillaBP, OpenFeign, OkHttp and `mongodb-changesets` through BOMs. Your application has to
+Cloud, VanillaBP and `mongodb-changesets` through BOMs. Your application has to
 use the same versions, and `business-cockpit-bom` hands them over in one import, together with the
 cockpit's own artifacts:
 
@@ -70,8 +70,8 @@ cockpit's own artifacts:
 </dependencyManagement>
 ```
 
-Import it first and do not import the Spring BOMs again. The first import of a coordinate wins, and
-Spring Cloud alone brings an OpenFeign which fails at runtime. A BOM gives no plugin a version, so
+Import it first and do not import the Spring BOMs again. The first import of a coordinate wins, so
+an import of your own before it would change the versions the cockpit is built with. A BOM gives no plugin a version, so
 pin `spring-boot-maven-plugin` to the Spring Boot version the BOM imports. `bom/pom.xml` of the
 `business-cockpit` repository names it.
 

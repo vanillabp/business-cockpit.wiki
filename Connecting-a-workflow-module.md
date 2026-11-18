@@ -274,9 +274,8 @@ It has five parts:
 - `io.vanillabp.cockpit.support.rest.httpservice` configures REST clients from keys. A client is an
   interface generated from the OpenAPI file of the API, and Spring turns it into a client. Use it
   to call the cockpit or any other service, see
-  [REST clients on Spring Boot](#rest-clients-on-spring-boot). The older
-  `io.vanillabp.cockpit.support.rest.adapter`, with `ClientsConfigurationBase` on OpenFeign and
-  OkHttp, is still there until the clients built with it have moved.
+  [REST clients on Spring Boot](#rest-clients-on-spring-boot). It sends with the JDK's own
+  `HttpClient`, so `support` brings neither OpenFeign nor OkHttp.
 
 The module brings no MongoDB and no Kafka. Spring Web, Spring Security and Spring's JWT classes are
 optional dependencies of it, so a module which checks the login adds
@@ -411,8 +410,8 @@ GUI API only. The
 [README of the client](https://github.com/vanillabp/business-cockpit/blob/main/apis/official-gui-api/client/spring-boot/README.md)
 has the details.
 
-A client built with `ClientsConfigurationBase` keeps working. To move it, see the section
-[A new way to build a REST client: HTTP service clients](https://github.com/vanillabp/business-cockpit/blob/main/UPGRADE.md#a-new-way-to-build-a-rest-client-http-service-clients)
+`ClientsConfigurationBase` is gone. To move a client built with it, see the section
+[`ClientsConfigurationBase` is gone: REST clients are HTTP service clients](https://github.com/vanillabp/business-cockpit/blob/main/UPGRADE.md#clientsconfigurationbase-is-gone-rest-clients-are-http-service-clients)
 of `UPGRADE.md`. The keys keep their meaning, and most keep their names. Callers catch Spring's
 exceptions instead of Feign's.
 
