@@ -15,7 +15,8 @@ This page is the setup. What your business code then writes is on
 1. [What the cockpit asks back](#what-the-cockpit-asks-back)<br>
    The endpoints your module answers once it is registered.
 1. [What a module takes from `support`](#what-a-module-takes-from-support)<br>
-   The artifact a module compiles with: the SPI, the cockpit's login, the user and REST clients.
+   The artifact a module compiles with: the SPI, the cockpit's login, the user, REST clients, the
+   route to an nginx of the user interface, and the login of a user in a test on Quarkus.
 
 ## What has to be there already
 
@@ -246,7 +247,7 @@ itself. The classes for that are in `support` as well, and the cockpit uses them
 </dependency>
 ```
 
-It has five parts:
+It has six parts:
 
 - `io.vanillabp.spi.cockpit` comes from `io.vanillabp.businesscockpit:spi-for-java`, which `support`
   depends on. It holds the annotations and types your business code reports with, see
@@ -278,6 +279,9 @@ It has five parts:
   to call the cockpit or any other service, see
   [REST clients on Spring Boot](#rest-clients-on-spring-boot). It sends with the JDK's own
   `HttpClient`, so `support` brings neither OpenFeign nor OkHttp.
+- `io.vanillabp.cockpit.support.userinterface` passes the files of your module's user interface
+  on to an nginx of its own, if the application sets the address of the nginx, see
+  [The user interface from an nginx](#the-user-interface-from-an-nginx).
 
 The module brings no MongoDB and no Kafka. Spring Web, Spring Security and Spring's JWT classes are
 optional dependencies of it, so a module which checks the login adds
@@ -450,6 +454,8 @@ It has the same parts as on Spring Boot, in the same packages:
   a login of your own as well.
 - A group hierarchy goes into a bean of type `GroupResolver` of your own, for example one which
   calls `GroupHierarchyResolver`. Without it, the groups are taken as the directory gives them.
+- The route to an nginx of your module's user interface, the same as on Spring Boot, see
+  [The user interface from an nginx](#the-user-interface-from-an-nginx).
 - The exceptions `BcUnknownTaskException`, `BcTaskNotOpenException`,
   `BcTaskClaimedByAnotherUserException` and `BcUnauthorizedException`, and the answers to them:
   `404 Not Found` for the first two, `409 Conflict` and `401 Unauthorized`, each with the message as
@@ -482,8 +488,12 @@ one nobody reads. The message says what to add, or which key was probably meant.
 how the cookie is written, like `business-cockpit.jwt.cookie.secure`, belong to the cockpit alone,
 because only the cockpit writes the cookie, and the message says so too.
 
-A module with `quarkus-security` which does not read the cockpit's login, for example one with a
-login of its own, leaves the check out with a build property in its `application.properties`:
+A login of your module's own, for example HTTP basic authentication for other clients, works next
+to the check of the cockpit's token. Keep the key and the directory. The check is passive, so a
+request without the cookie goes on to your login, and `UserContext` tells the user of whichever
+login the request has. Only a module with `quarkus-security` which does not read the cockpit's
+login at all, because no request reaches it through the cockpit, leaves the check out with a build
+property in its `application.properties`:
 
 ```properties
 business-cockpit.jwt.enabled=false
@@ -559,8 +569,77 @@ interfaces of the official GUI API only, never to the client of another service.
 [README of the client](https://github.com/vanillabp/business-cockpit/blob/main/apis/official-gui-api/client/quarkus/README.md)
 has the details.
 
+#### Logging a user in for a test on Quarkus
+
+A test of your module which calls its beans as different users, one after the other, logs each one
+in with `TestLogin` of `io.vanillabp.businesscockpit:business-cockpit-quarkus-support-test`. Add it
+in test scope, in the same version as `business-cockpit-quarkus-support`:
+
+```java
+@QuarkusTest
+class RiskAssessmentTest {
+
+  @Inject
+  TestLogin login;
+
+  @AfterEach
+  void logOut() {
+    login.logOut();
+  }
+
+  @Test
+  void onlyAnAssessorAssessesTheRisk() {
+    login.logIn("bob", "LOAN_APPROVAL_ASSESS_RISK");
+    // calls of the module as bob
+    login.logIn("mallory");
+    // calls of the module as mallory, who has no role
+  }
+
+}
+```
+
+`TestIdentityAssociation` of `quarkus-test-security` alone is not enough if your module has
+permission checkers (`@PermissionChecker`). Quarkus adds them to the user of a login through its
+`SecurityIdentityAugmentor` beans, and `TestIdentityAssociation` does not run those, so every check
+of a permission refuses the call. `TestLogin` runs them as a login does. The roles are the ones the
+test names. The user holds for the whole application until the next `logIn` or `logOut`, so log
+out after each test.
+
 The tests of the Quarkus module in the cockpit's repository are a working example, in
 [support/quarkus-it](https://github.com/vanillabp/business-cockpit/tree/main/support/quarkus-it).
 They have a form endpoint, a directory and a group hierarchy. Next to them,
 [support/quarkus-it-without-security](https://github.com/vanillabp/business-cockpit/tree/main/support/quarkus-it-without-security)
 is a module without `quarkus-security`.
+
+### The user interface from an nginx
+
+The cockpit loads your module's user interface from `/wm/<id>/bc-manifest.json` and forwards that to
+`/<id>/bc-manifest.json` of your application, and the same for every file the manifest names.
+Usually those files are in the UI jar, a dependency of the application, and Spring Boot or Quarkus
+serves them. If the user interface runs in an nginx of its own instead, with a release cycle of its
+own, the application passes those requests on. `support` brings the route for it on both platforms.
+Your module needs no class and no key for it. The application sets the address of the nginx, below
+the id of the module:
+
+```properties
+loan-approval.user-interface.address=http://nginx:8080
+```
+
+Only the scheme, the host and the port count. The path of a request stays as it is, so the nginx
+serves the files below `/<id>/` as well. The route takes every GET below `/<id>/`, except your API
+below `/<id>/api/`, and it runs behind the security of the application. With the address, the nginx
+answers even if the UI jar is there too. Without it, there is no route.
+
+The application adds the library which passes the requests on:
+
+- On Spring Boot `org.springframework.cloud:spring-cloud-starter-gateway-server-webmvc`, with the
+  BOM `org.springframework.cloud:spring-cloud-dependencies`. Spring Cloud Gateway sets
+  `spring.http.clients.redirects` to `dont-follow` unless your application sets it, so set
+  `spring.http.clients.redirects=follow` if your REST clients need to follow a redirect.
+- On Quarkus `io.vertx:vertx-http-proxy`. The Quarkus BOM names its version.
+
+The application does not start, and the message names the key, if the address has a path or is no
+address, if a key `<id>.user-interface.address` names a module the application does not have, or if
+the library is missing. The
+[support README](https://github.com/vanillabp/business-cockpit/blob/main/support/README.md#the-user-interface-from-an-nginx)
+has the details.
