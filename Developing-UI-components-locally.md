@@ -40,11 +40,11 @@ The cockpit frontend blueprints in
 React, Vue and Angular. Start from one of them. Their build is plain npm, and these are the scripts
 which matter here:
 
-|         Script          |                                       What it does                                        |
-|-------------------------|-------------------------------------------------------------------------------------------|
-| `build:micro-frontends` | builds the entries with esbuild and writes `bc-manifest.json` into `dist/micro-frontends` |
-| `check:entries`         | runs `bc-check-entries` of the module kit on that manifest                                |
-| `test`                  | browser tests which load the build with the module host, as a cockpit does                |
+|         Script          |                                                                  What it does                                                                  |
+|-------------------------|------------------------------------------------------------------------------------------------------------------------------------------------|
+| `build:micro-frontends` | builds the entries and writes `bc-manifest.json` into `dist/micro-frontends`: with esbuild for React and Vue, with the Angular CLI for Angular |
+| `check:entries`         | runs `bc-check-entries` of the module kit on that manifest                                                                                     |
+| `test`                  | browser tests which load the build with the module host, as a cockpit does                                                                     |
 
 `bc-check-entries` fails the build when a data entry imports a framework or a bare module name, or
 when an entry the manifest names has no file. The browser tests load the build through

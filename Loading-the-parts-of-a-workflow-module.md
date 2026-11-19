@@ -126,7 +126,13 @@ The entry names are the keys, without `./` in front. The names of the data entri
 Any bundler which writes ES modules works. The build writes one file per entry with the content hash
 in its name, and then writes `bc-manifest.json` from the bundler's own list of outputs. A short
 script does the second step. Nothing is marked as external, because the entries share nothing with
-the page. The blueprints build their entries with esbuild, in React, Vue and Angular alike.
+the page. The React and Vue blueprints build their entries with esbuild. The Angular blueprint
+builds them with the Angular CLI (`ng build` with the `application` builder of `@angular/build`),
+the way every Angular project builds, so the usual Angular documentation and help apply. Its entry
+point imports each entry with `import()`. The CLI writes each of them as an ES module of its own
+with a hash in its name, as it does for a lazy loaded route, and lists its outputs in
+`browser-stats.json` when `statsJson` is on. The script after the build reads that list. Plain
+esbuild cannot compile Angular components, so do not build Angular with it.
 
 ## Extension points
 
