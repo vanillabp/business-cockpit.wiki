@@ -634,8 +634,9 @@ The application adds the library which passes the requests on:
 
 - On Spring Boot `org.springframework.cloud:spring-cloud-starter-gateway-server-webmvc`, with the
   BOM `org.springframework.cloud:spring-cloud-dependencies`. Spring Cloud Gateway sets
-  `spring.http.clients.redirects` to `dont-follow` unless your application sets it, so set
-  `spring.http.clients.redirects=follow` if your REST clients need to follow a redirect.
+  `spring.http.clients.redirects` to `dont-follow` unless your application sets it. The REST
+  clients of `support` are not affected: they follow redirects unless their own `redirects` key
+  says otherwise. Other clients your application builds itself get the default of the gateway.
 - On Quarkus `io.vertx:vertx-http-proxy`. The Quarkus BOM names its version.
 
 The application does not start, and the message names the key, if the address has a path or is no
