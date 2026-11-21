@@ -52,13 +52,11 @@ cd development
 docker-compose up -d business-cockpit-mongo-setup
 ```
 
-Its replica set announces its member under the name `business-cockpit-mongo`, so that name has to
-resolve on your machine. Add it to `/etc/hosts`, or to `C:\Windows\System32\drivers\etc\hosts` on
-Windows:
-
-```
-127.0.0.1       business-cockpit-mongo
-```
+It listens on port 7017 of your machine. Inside the compose network it keeps port 27017, and its
+replica set announces its member as `business-cockpit-mongo:27017`. So connect with a direct
+connection, `directConnection=true`. Then the driver, or a database tool, stays on the address you
+gave it and does not follow the announced member, whose port 27017 is the one inside the compose
+network. No entry in `/etc/hosts` is needed.
 
 The connection string is `spring.mongodb.uri`. Note the spelling: Spring Boot 4 moved these
 settings out of `spring.data.mongodb`, so the key version 1 used is no longer read, and writing it
@@ -67,12 +65,8 @@ leaves the driver connecting to an unauthenticated `localhost:27017`.
 ```yaml
 spring:
   mongodb:
-    uri: mongodb://business-cockpit:business-cockpit@localhost:27017/business-cockpit?directConnection=true
+    uri: mongodb://business-cockpit:business-cockpit@localhost:7017/business-cockpit?directConnection=true
 ```
-
-`directConnection=true` is what makes the local one work without the hosts entry from the cockpit's
-own side: it skips the member discovery the announced name comes from. A tool connecting to the
-replica set still needs the name.
 
 Any MongoDB from 4.4 on works, and so do compatible databases.
 [Azure Cosmos DB for MongoDB](https://learn.microsoft.com/en-us/azure/cosmos-db/mongodb/introduction)
