@@ -95,6 +95,10 @@ names the key. MongoDB takes 64 indexes per collection, so a higher limit has li
 To free a place, drop a sort index nobody uses any more. Their names start with `_sort_`. A value
 which is no whole number from 0 to 60 stops the start.
 
+A sort request names at most five paths in at most 500 characters, and a longer one is answered
+with 400. The cockpit remembers the last 1,000 combinations it sorted without an index. One which
+was forgotten and comes back is logged again.
+
 A deployment also wants `spring.threads.virtual.enabled: true`. Nothing reports it as missing,
 because the application runs either way, and without it every open live-update stream and every
 proxied request holds a platform thread.
