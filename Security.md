@@ -487,6 +487,12 @@ with 400, and so is a list of ids which holds such a task among the ones the use
 nothing is written, not even for the user's own tasks of that list. A task without an assignee can
 be given back, and nothing changes.
 
+An assign names a person the user directory knows. An id the directory does not know, or no id
+at all, is refused with 400, and nothing is written. Removing a person is not checked, so a person
+who left the directory can still be removed from the candidates. A task which addressed nobody and
+got its only candidates from an assign still takes who sees it from the next report of the workflow
+module which names somebody. The person of the assign is no candidate after that report.
+
 The answers come in this order: 404 for a task the user may not see, 409 for a task which has
 ended, 409 for a task which is suspended, then 400. Every 409 of claiming, giving back, assigning
 and unassigning, and the 400, carry a plain text body which says why, and it names no user.
