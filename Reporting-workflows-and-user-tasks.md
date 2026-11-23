@@ -311,6 +311,14 @@ class of your own in there rather than a business object: what goes into the coc
 is searched and sorted, and dragging a whole aggregate along makes every report bigger and every
 change to the aggregate a change to the cockpit's data.
 
+Some numbers cannot be stored. Over Kafka every number arrives as a decimal, and MongoDB keeps a
+decimal in 34 digits, so a number with more digits, like `new BigDecimal(0.1)` gives it, is refused.
+Over REST a decimal number arrives as a `double` and is stored rounded, and a whole number beyond the
+range of a `long` is refused. Round such a value before you report it, with `MathContext.DECIMAL128`
+for example. The cockpit does not store a report with a refused value. Over REST it answers `422`,
+and over Kafka it skips the record. Both log an error which names the task or the case, so such a
+report does not hold up the reports behind it.
+
 `detailsFulltextSearch` is the other half of finding things. It is one string per task or case, and
 the cockpit's search box looks into it. Whatever a user would type to find this case belongs in
 there. The search box also looks into the note the users keep about a task or a case. That note
