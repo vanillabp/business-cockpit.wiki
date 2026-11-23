@@ -211,6 +211,7 @@ Notifications are off until an e-mail sender is configured:
 | `business-cockpit.notification.max-delivery-attempts` | `120` | Attempts before a notification is given up on, which is two hours at the default interval |
 | `business-cockpit.notification.cleanup-interval` | `PT1H` | How often sent notifications are cleared out |
 | `business-cockpit.notification.cleanup-sent-older-than` | `PT48H` | How long a sent one is kept |
+| `business-cockpit.notification.recipients-active-within` | `P90D` | A user who has not used the cockpit for this long gets no notifications until the next visit |
 | `business-cockpit.notification.templates.email` | `classpath:templates/notification/email/` | Where the e-mail templates are read from |
 | `business-cockpit.notification.task-path.<language>` | `aufgabe` for `de`, `task` for `default` | The path of the page of one task in the user interface, which the link of the mail leads to |
 | `business-cockpit.notification.task-list-path.<language>` | `aufgaben` for `de`, `tasks` for `default` | The path of the task list in the user interface, which the mail links as well |
@@ -256,7 +257,17 @@ directory of the file system with no prefix at all, so an application which upgr
 in front of it.
 
 Notifications are also off per user until that user switches them on, and a user who never logged in
-is never notified, because the address comes from the record written at login.
+is never notified, because the address comes from the record written at login. A notification goes
+only to a user whom the user directory knows and who used the cockpit within
+`business-cockpit.notification.recipients-active-within`. Each request of a logged-in user counts as
+a use. So a user who was removed from the directory gets no more mail, and neither does an account
+nobody has used for three months. Such a user is notified again after the next login. A task which
+addresses nobody is the same: every user sees it, but only these users get a mail about it.
+
+A user may set an address of their own for the mails. It has to be one mailbox, like
+`jane@example.com` or `Jane Doe <jane@example.com>`. A list of addresses or a group like
+`team: a@example.com, b@example.com;` is refused with 400. An address of that form which is stored
+already gets no mail, and the cockpit logs a warning which names the user.
 
 A user can switch notifications on for all workflows and make an exception for single workflows. A
 workflow there is a kind of business case: the workflow module and the BPMN process of the case. A
