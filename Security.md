@@ -527,6 +527,18 @@ The note of a task or a case holds at most 10,000 characters. A request which ch
 tasks or cases at once names at most 1,000 of them. Both are answered with 400 beyond that. One
 setting of a user holds at most what fits into the body limit.
 
+## Free data a user writes
+
+The settings of a user, the notification configuration and the recipient configurations are free
+JSON a user writes into the user's own document. The key `_class` is refused there with 400, as the
+name of a setting and at any depth inside a value. The database layer of the cockpit reads that key
+as the Java type of a stored value, so a document which held it could no longer be read.
+
+A document written before this rule can still hold the key. The cockpit then logs a warning at
+startup which names each such user and field. Remove the key in MongoDB, for example with an
+`$unset` of the path in the collection `users`. Until then that one user gets no notifications,
+and the notifications of all other users go on.
+
 ## Who gets which live update
 
 Each open browser tab has its own live update stream. A change of a user task or a workflow reaches
