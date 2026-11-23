@@ -168,6 +168,16 @@ nothing. A longer interval saves a little work and makes every change arrive lat
 which goes over it loads its lists again. Set it to a positive number; any other value is replaced
 by the default, and the log says so at startup.
 
+The size of a request:
+
+| Key | Default | What it is |
+|---|---|---|
+| `business-cockpit.gui-api.max-request-body-size` | `1MB` | The largest request body the GUI API reads. A larger one is answered with 413 |
+| `spring.jackson.factory.constraints.read.max-string-length` | `10000000` | The longest string Jackson reads from any JSON body. The cockpit sets this key of Spring Boot when the application does not |
+
+A proxy in front of the cockpit may have a limit of its own, `client_max_body_size` of nginx for
+example. Keep it at least as large as the body limit of the GUI API.
+
 A follow-up date which has passed is a live update too, so the cockpit has to look for those dates:
 
 | Key | Default | What it is |

@@ -516,6 +516,17 @@ the error stays in the log of the cockpit, on the line with the same id. It can 
 addresses or values of the request, which are not for the browser. When a user reports a 500, ask
 for the id and look for it in the log.
 
+## How large a request may be
+
+The GUI API reads a request body of at most 1 MB, and answers a larger one with 413. The key
+`business-cockpit.gui-api.max-request-body-size` changes the limit, see
+[Configuration](Configuration). The BPMS API is not affected, because a report can carry more
+business data. Jackson reads a string of at most 10,000,000 characters from any JSON body.
+
+The note of a task or a case holds at most 10,000 characters. A request which changes several
+tasks or cases at once names at most 1,000 of them. Both are answered with 400 beyond that. One
+setting of a user holds at most what fits into the body limit.
+
 ## Who gets which live update
 
 Each open browser tab has its own live update stream. A change of a user task or a workflow reaches
