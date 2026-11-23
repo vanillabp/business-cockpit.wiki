@@ -208,6 +208,19 @@ interface is served. From that the cockpit opens a path of its own for the modul
 everything below it, which is how the browser loads your forms without ever talking to your
 application directly.
 
+The path is `/wm/<workflow-module-id>/`, so the id has to be a plain segment of a path. It may
+hold only letters, digits, `-`, `_`, `.` and `~`, and not only dots. `workflow-module-uri` has to
+be an absolute `http` or `https` address with a host, like `http://taxi-ride:8080/taxi-ride`. The
+cockpit adapter checks both when your application starts and stops it with a message which names
+the value. The cockpit checks them again and refuses a registration which breaks them: over REST
+with `400 Bad Request`, over Kafka by dropping it with an error in its log. Nothing of a refused
+registration is stored, and the other modules keep their paths. A target of the group hierarchy
+which has no value is dropped, and the hierarchy may name each group once only.
+
+A module which an older version of the cockpit stored with such a value is passed over when the
+cockpit starts, with an error in the log. The cockpit starts all the same, and the module gets its
+path back once it registers again with valid values.
+
 It happens after the workflow modules are deployed rather than during the deployment. On Quarkus the
 outbox store creates its table in a startup step of its own, and an entry written any earlier would
 find no table. Both platforms do it at the same point, so the two behave alike.

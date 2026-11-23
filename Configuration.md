@@ -378,7 +378,7 @@ about.
 
 | Key | What it is |
 |---|---|
-| `workflow-module-uri` | Where the module answers the cockpit, and where the proxy forwards to |
+| `workflow-module-uri` | Where the module answers the cockpit, and where the proxy forwards to; an absolute `http` or `https` address with a host |
 | `ui-uri-type` | Which kind of user interface the module brings, a name agreed with your cockpit user interface |
 | `ui-uri-path` | Where the module's user interface is served from, `/bc-manifest.json` for a module whose parts the cockpit loads, and the address of a page for an external one |
 | `i18n-languages` | The languages titles are reported in, written as a list |
