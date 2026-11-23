@@ -99,6 +99,13 @@ A sort request names at most five paths in at most 500 characters, and a longer 
 with 400. The cockpit remembers the last 1,000 combinations it sorted without an index. One which
 was forgotten and comes back is logged again.
 
+A sort may name only one of the fields which hold a list: `candidateUsers` or `candidateGroups` of
+a user task, `accessibleToUsers` or `accessibleToGroups` of a case. MongoDB cannot build one index
+over two such fields. On an empty collection it would build it and then refuse every later report
+of a task which holds both fields. A sort which names two of them is answered with 400. If an
+earlier version created such an index, the reports of user tasks fail with a reason which says so.
+Drop that index; its name starts with `_sort_` and names both fields.
+
 A deployment also wants `spring.threads.virtual.enabled: true`. Nothing reports it as missing,
 because the application runs either way, and without it every open live-update stream and every
 proxied request holds a platform thread.
