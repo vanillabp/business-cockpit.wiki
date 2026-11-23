@@ -212,9 +212,12 @@ switched off until it is configured:
 * The BPMS API is off while `bpms-api.username`, `bpms-api.password` or `bpms-api.realm-name` is
   missing. Nothing can report anything, so both lists stay empty. The warning comes from the
   library, which looks for the chain `bpmsApiHttpSecurity` and does not find it.
-* No JWT signing key means one is generated for this start and printed for copying. Every restart
-  then logs everybody out, and two instances sign differently, so a deployment sets
-  `business-cockpit.jwt.hmacSHA256-base64` once.
+* No JWT signing key means one is generated for this start only. It is never written to the log,
+  because whoever has it can sign a login for any user. The warning shows how to create a key of
+  your own: `openssl rand -base64 32`. Every restart without a key logs everybody out, and two
+  instances sign differently, so a deployment sets `business-cockpit.jwt.hmacSHA256-base64` once.
+  The profile `local` brings a key which anybody can read in the sources, and a key shorter than
+  256 bits is too weak; both start with a warning.
 * Kafka ingestion is off while only some of its three topics are named. It consumes all three or
   none.
 * `business-cockpit.title-long` and `business-cockpit.application-version` only affect what the user

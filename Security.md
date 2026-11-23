@@ -98,9 +98,14 @@ a second login. Set
 `business-cockpit.jwt.cookie.secure` and `business-cockpit.jwt.cookie.same-site` for a deployment;
 neither has a default which would be right everywhere.
 
-Without a configured signing key the application generates one for that start and prints it. Every
-restart then logs everybody out, and two instances behind a load balancer never agree, so a
-deployment writes the key into its configuration once.
+Without a configured signing key the application generates one for that start only. The key is
+never written to the log: whoever has it can sign a login for any user, at the cockpit and at every
+workflow module which checks the token with it. The warning shows how to create a key of your own,
+for example with `openssl rand -base64 32`. Every restart without a key logs everybody out, and two
+instances behind a load balancer never agree, so a deployment writes its key into its configuration
+once. The key of the profile `local` and of the simulators is in the public sources, so it is for a
+developer's machine only. The start warns about it, and about a key which is no Base64 or shorter
+than 256 bits.
 
 `/logout` clears the cookie and sends the browser to the start page. With a login at an OpenID
 Connect provider, the logout ends the session at the provider as well, see

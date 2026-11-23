@@ -31,7 +31,7 @@ gets into the cockpit.
 | `business-cockpit.title-short` | The short name of this cockpit, shown in the user interface. With the profile `basic-auth`, the delivered application also uses it as the realm of the login prompt |
 | `bpms-api.username`, `bpms-api.password` | The account a workflow module reports with. The chain `bpmsApiHttpSecurity` of the delivered application is built from it. Without it that chain is left out and both lists stay empty |
 | `bpms-api.realm-name` | The realm that account is asked for in, `BPMS-API` in the delivered application |
-| `business-cockpit.jwt.hmacSHA256-base64` | The key the session token is signed with. Without it a key is generated per start, which logs everybody out on a restart |
+| `business-cockpit.jwt.hmacSHA256-base64` | The key the session token is signed with, at least 256 bits in Base64, for example from `openssl rand -base64 32`. Without it a key is generated per start and not logged, which logs everybody out on a restart |
 
 The delivered application logs a person in at an OpenID Connect provider. It is named with the
 Spring Boot keys `spring.security.oauth2.client.registration.<id>.*` and
