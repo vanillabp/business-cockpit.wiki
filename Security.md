@@ -501,6 +501,21 @@ The note of a task or a case follows the same rule. Everybody who sees the entry
 note, change it and clear it, and nobody owns it. Once the entry has ended, the note can still be
 read, and writing it is refused with 409.
 
+## What the GUI API answers when something goes wrong
+
+Every answer of the GUI API with a text body says `text/plain`, and every answer below `/gui/api/`
+carries the header `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`. A browser
+which opens a path of the API like a page shows the text as text, and runs nothing in it. The user
+interface and the screens of the workflow modules below `/wm/` are not affected by the header.
+
+A parameter of the wrong type, like `markAsRead=yes`, is answered with 400. The answer names the
+parameter and does not repeat the value.
+
+An unexpected error is answered with 500 and a fixed text which holds an error id. The message of
+the error stays in the log of the cockpit, on the line with the same id. It can name hosts,
+addresses or values of the request, which are not for the browser. When a user reports a 500, ask
+for the id and look for it in the log.
+
 ## Who gets which live update
 
 Each open browser tab has its own live update stream. A change of a user task or a workflow reaches
