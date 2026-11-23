@@ -94,9 +94,24 @@ that a stolen cookie does not stay valid forever. Both values are ISO-8601 durat
 the cockpit cannot read stops the start.
 
 The cookie outlives the browser window on purpose: a link from an e-mail or a bookmark opens without
-a second login. Set
-`business-cockpit.jwt.cookie.secure` and `business-cockpit.jwt.cookie.same-site` for a deployment;
-neither has a default which would be right everywhere.
+a second login.
+
+The cookie is the only credential, and the cockpit has no CSRF token. Two things keep another site
+from using the cookie of a user. Every GUI endpoint which changes something is PATCH, PUT or DELETE
+with a JSON body, and a browser sends such a request to another site only after a CORS preflight,
+which the cockpit does not answer. And the cookie is `SameSite=Lax` by default
+(`business-cockpit.jwt.cookie.same-site`): a browser sends it when the user follows a link to the
+cockpit, from an e-mail or after the login at the identity provider, but not with a request another
+site starts in the background. `strict` leaves the cookie out of a followed link as well, so such a
+link asks for a login first. `none` sends it everywhere and needs `secure: true`, otherwise the
+start stops, because a browser drops such a cookie. A workflow module behind `/wm/**` keeps the same
+rule for its own endpoints: nothing which changes something on GET or on a form POST.
+
+`/logout` answers GET as well as POST. A link on another site can therefore log a user out. Nothing
+is lost by it, and the user interface may log out by a plain link, so it stays this way.
+
+`business-cockpit.jwt.cookie.secure` is `false` by default, so the cookie works on a developer's
+machine without HTTPS. Set it to `true` for a deployment.
 
 Without a configured signing key the application generates one for that start only. The key is
 never written to the log: whoever has it can sign a login for any user, at the cockpit and at every

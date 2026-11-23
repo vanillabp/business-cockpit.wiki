@@ -141,7 +141,7 @@ The session cookie:
 | `business-cockpit.jwt.cookie.max-login-duration` | `P7D` | How long a login lasts at most, however often it is renewed |
 | `business-cockpit.jwt.cookie.unknown-user-renewal` | `refuse-if-known-before` | Whether the login of a user the user directory does not know is renewed: `refuse-if-known-before`, `refuse` or `allow`. See [When a user leaves](Security#when-a-user-leaves) |
 | `business-cockpit.jwt.cookie.secure` | `false` | Whether the cookie is sent over HTTPS only |
-| `business-cockpit.jwt.cookie.same-site` | none | The `SameSite` attribute |
+| `business-cockpit.jwt.cookie.same-site` | `lax` | The `SameSite` attribute: `lax`, `strict` or `none`. `none` needs `secure: true`, otherwise the start stops |
 | `business-cockpit.jwt.cookie.domain`, `.path` | `/` for the path | Where the cookie is sent |
 
 The live updates of the two lists:
