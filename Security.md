@@ -637,6 +637,9 @@ public SecurityFilterChain guiHttpSecurity(
                             WebSecurityConfiguration.staticRequestMatcher,
                             WebSecurityConfiguration.workflowModulesProxyRequestMatcher)
                     .permitAll()
+                    // the actuator is for operations, see "Emptying the cache at once"
+                    .requestMatchers(PathPatternRequestMatcher.pathPattern("/actuator/**"))
+                    .denyAll()
                     .anyRequest()
                     .authenticated())
             // a program gets 401, only a page is sent to the provider
@@ -816,10 +819,26 @@ management:
         include: health, userdirectorycache
 ```
 
-Protect it like every other actuator endpoint of your application. The two security chains of the
-cockpit do not cover `/actuator`. Either put the management side on a port of its own which only
-operations reaches, `management.server.port`, or write a security chain for `/actuator/**` which
-lets only operations in.
+The GUI chain of `container` refuses `/actuator/**` to every user, so a user who is logged in
+reaches no actuator endpoint. To let operations in, write a security chain of your own for
+`/actuator/**` with an order below 99, the order of the GUI chain, for example with HTTP basic and a
+user of its own:
+
+```java
+@Bean
+@Order(50)
+public SecurityFilterChain actuatorHttpSecurity(final HttpSecurity http) throws Exception {
+    return http
+            .securityMatcher(PathPatternRequestMatcher.pathPattern("/actuator/**"))
+            .csrf(AbstractHttpConfigurer::disable)
+            .authorizeHttpRequests(requests -> requests.anyRequest().hasRole("OPERATIONS"))
+            .httpBasic(Customizer.withDefaults())
+            .build();
+}
+```
+
+A management port of its own, `management.server.port`, does not replace this chain. Spring Boot
+runs the same security chains on that port, and a cookie is not bound to a port.
 
 What both directories do with a question:
 
