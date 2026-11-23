@@ -425,7 +425,9 @@ of the official GUI API sends that request's cookie along, so the cockpit answer
 `OfficialCurrentUserApi.currentUser(null)` tells who the user is, and
 `OfficialTasklistApi.getUserTask(id, null)` whom the task is assigned to: if another user claimed
 it, throw `BcTaskClaimedByAnotherUserException`. The cookie goes to the interfaces of the official
-GUI API only. The
+GUI API only. These clients keep no cookies of their own, because one client serves all users:
+do not set `cookie-handling` for their group, the start stops if you do, and
+`spring.http.clients.cookie-handling` does not apply to them. The
 [README of the client](https://github.com/vanillabp/business-cockpit/blob/main/apis/official-gui-api/client/spring-boot/README.md)
 has the details.
 

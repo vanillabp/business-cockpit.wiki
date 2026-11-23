@@ -81,6 +81,13 @@ one.
 The update stream of an open tab does not count as work, so a tab nobody looks at is logged out
 after twelve hours.
 
+A request may carry the cookie more than once. A browser keeps an old one when the path or the
+domain of the cookie changed, and an HTTP client which keeps one store of cookies for all its users
+adds the cookie of an earlier user. Cookies which are not valid any more are left out. If the valid
+ones name the same user, the newest is used. If they name different users, the request counts as a
+request without a login, so an API answers 401 and the log warns. An old cookie of another user in a
+browser goes away by itself: it is never renewed, so it expires at most twelve hours later.
+
 Renewal stops at `business-cockpit.jwt.cookie.max-login-duration`, seven days by default, counted
 from the login. After that the user logs in again, even in the middle of work. This limit is there so
 that a stolen cookie does not stay valid forever. Both values are ISO-8601 durations, and a value
