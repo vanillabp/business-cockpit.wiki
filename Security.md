@@ -127,7 +127,10 @@ The widening lives in the security context of the request and nowhere else. It i
 back into the token, so it costs no room in any header and it is gone once the request is
 answered. The hierarchies themselves are held in memory: a registration puts the module's
 hierarchy there, and after a restart the cockpit reads it back from the registrations it has
-stored.
+stored. A cockpit with several nodes stores a registration once, on the node which received it.
+Every node watches the stored registrations in MongoDB, so the others learn the new hierarchy, and
+a new or moved address of the module, within a second or two. On Azure Cosmos DB this takes as
+long as its change stream needs to report a change.
 
 Many companies will not allow the team lead example. A bank or an insurer asks that roles are
 handed out in the identity provider alone, where they are reviewed, and not by the deployment of a
