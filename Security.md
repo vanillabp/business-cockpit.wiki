@@ -93,7 +93,9 @@ Without a configured signing key the application generates one for that start an
 restart then logs everybody out, and two instances behind a load balancer never agree, so a
 deployment writes the key into its configuration once.
 
-`/logout` clears the cookie and sends the browser to the start page.
+`/logout` clears the cookie and sends the browser to the start page. With a login at an OpenID
+Connect provider, the logout ends the session at the provider as well, see
+[Logging out at the provider](#logging-out-at-the-provider).
 
 ## Groups and how they grow
 
@@ -554,6 +556,9 @@ public SecurityFilterChain guiHttpSecurity(
             .cors(AbstractHttpConfigurer::disable)
             .anonymous(AbstractHttpConfigurer::disable)
             .authorizeHttpRequests(requests -> requests
+                    // a request dispatched once more, see below
+                    .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR)
+                    .permitAll()
                     .requestMatchers(
                             WebSecurityConfiguration.appInfoRequestMatcher,
                             WebSecurityConfiguration.currentUserRequestMatcher,
@@ -572,7 +577,9 @@ public SecurityFilterChain guiHttpSecurity(
                     .authorizationEndpoint(endpoint -> endpoint
                             .authorizationRequestResolver(authorizationRequests))
                     .withObjectPostProcessor(writeTheLoginIntoTheCookie))
-            .logout(logout -> { /* whatever your environment needs */ })
+            .logout(logout -> logout
+                    // see "Logging out at the provider" below
+                    .logoutSuccessHandler(new LogoutAtTheProvider(applicationProperties.getJwt(), providers)))
             .addFilterAfter(jwtSecurityFilter, BasicAuthenticationFilter.class)
             .addFilterAfter(jwtRenewalFilter, PassiveJwtSecurityFilter.class);
 
@@ -581,8 +588,13 @@ public SecurityFilterChain guiHttpSecurity(
 }
 ```
 
-Four things have to stay. The five matchers stay permitted, because the application info, the
+Five things have to stay. The five matchers stay permitted, because the application info, the
 current user, the static files and the proxy path are asked for before anybody is logged in.
+A request of the dispatcher types `ASYNC` and `ERROR` is let through. The update stream answers from
+another thread, and when the browser goes away, Tomcat dispatches the same request once more.
+`PassiveJwtSecurityFilter` reads the cookie only once per request, so on that dispatch there is no
+login, and the check would write an `AuthenticationCredentialsNotFoundException` into the log. The
+first dispatch of the request passed the chain already.
 `PassiveJwtSecurityFilter` stays, because it is what reads the cookie on every later request.
 `JwtRenewalFilter` stays right behind it, because without it a login ends after
 `expires-duration` even while somebody works. And
@@ -608,6 +620,28 @@ only the controller still stops it.
 
 The chain has no `securityMatcher`, so it takes every request no other chain takes. That is on
 purpose. A request which no chain takes is not checked at all.
+
+### Logging out at the provider
+
+`/logout` has to end the session at the provider as well, not only the cookie of the cockpit. The
+provider keeps a session of its own. Without its end, the next request after the logout goes to the
+provider, the provider sees its session and sends the user back logged in, without a question.
+
+So the logout uses the RP-initiated logout of OpenID Connect: the browser goes to the
+`end_session_endpoint` of the provider, with `id_token_hint`, `client_id` and
+`post_logout_redirect_uri`, the start page of the cockpit. The provider ends its session and sends
+the browser back to the start page, which asks for a new login. The cockpit keeps nothing of the
+provider after the login, so the ID token for the hint has to be kept somewhere. The module
+`container` keeps it in a cookie of its own, `bc-id-token`, which is `HttpOnly` and has the path
+`/logout`, so the browser sends it with the logout only. Its classes `KeepTheIdTokenForTheLogout`
+and `LogoutAtTheProvider` do both halves; copy them. Spring Security's
+`OidcClientInitiatedLogoutSuccessHandler` does not help here: it takes the ID token from the login
+of the request, and that login is the cockpit's own token.
+
+Spring reads the `end_session_endpoint` from the discovery document of the provider, so configure
+the provider with `issuer-uri`. Without it, the logout ends the login in the cockpit only. The
+provider sends the browser back only to an address it knows, so register the start page of the
+cockpit as a post-logout redirect URI of the client at the provider.
 
 The chain of the BPMS API, which the workflow modules report to:
 
