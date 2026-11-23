@@ -111,13 +111,20 @@ every start, saying what it does and what to write to decide it instead.
 | Annotation | What it does to your application | How to decide it yourself |
 |---|---|---|
 | `@EnableWebSecurity` | Spring Security builds its filter chain, and every request passes it | Write `@EnableWebSecurity` on your own class. Spring Boot adds it when nobody else does, so it is on either way |
-| `@EnableMethodSecurity(securedEnabled = true)` | `@Secured` is enforced on every bean, yours included. The cockpit needs it for the BPMS API | `business-cockpit.method-security.enabled: false`, and write `@EnableMethodSecurity` yourself |
+| `@EnableMethodSecurity(securedEnabled = true)` | `@Secured` is enforced on every bean, yours included. The cockpit needs it for the BPMS API | `business-cockpit.method-security.enabled: false`, and write `@EnableMethodSecurity(securedEnabled = true)` yourself. A plain `@EnableMethodSecurity` does not count `@Secured`, and the start stops then |
 | `@EnableAsync` | Every `@Async` method returns at once and runs on a task executor. The cockpit has no such method itself | `business-cockpit.async.enabled: false` |
 | `@EnableScheduling` | Every `@Scheduled` method runs on Spring's scheduler, the cockpit's own scheduled work included | `business-cockpit.scheduling.enabled: false` |
 
 Those properties exist for an application which wants to take the decision, not as a way to trim the
-cockpit down. Method security off leaves the BPMS API with what your own security chain protects, and
-scheduling off stops the notifications and the live updates of the user interface with it.
+cockpit down. Scheduling off stops the notifications and the live updates of the user interface with
+it.
+
+`business-cockpit.method-security.enabled: false` hands method security to you, but `@Secured` has
+to count anyway. Without a chain for the BPMS API, its paths fall to the GUI chain, which lets every
+user who is logged in through, and `@Secured` is the only thing which keeps them to the role
+`BPMS-API`. So once the application is ready, the cockpit checks that an endpoint of the BPMS API
+refuses a call without a login. If it does not, the start ends with a message which shows the
+annotation to write.
 
 ## The controllers you write yourself
 
