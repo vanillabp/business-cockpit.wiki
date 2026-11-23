@@ -111,7 +111,13 @@ rule for its own endpoints: nothing which changes something on GET or on a form 
 is lost by it, and the user interface may log out by a plain link, so it stays this way.
 
 `business-cockpit.jwt.cookie.secure` is `false` by default, so the cookie works on a developer's
-machine without HTTPS. Set it to `true` for a deployment.
+machine without HTTPS. Set it to `true` for a deployment. If `business-cockpit.application-uri`
+starts with `https://` and the cookie is not secure, every start warns and shows the line to copy.
+
+A deployment over HTTPS may name the cookie `__Host-bc` with `business-cockpit.jwt.cookie.name`. A
+browser then takes the cookie only from this host, only over HTTPS and only for the whole site, so
+no other host of the same domain can set or replace it. That needs `secure: true`, the path `/` and
+no `domain`, and every workflow module which checks the login names the same cookie.
 
 Without a configured signing key the application generates one for that start only. The key is
 never written to the log: whoever has it can sign a login for any user, at the cockpit and at every
