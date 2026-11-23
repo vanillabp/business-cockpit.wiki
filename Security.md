@@ -251,7 +251,7 @@ the module's own address never reaches it.
 
 The request is forwarded as it is. The cookie goes along, because a browser sends it to the cockpit
 and the proxy strips only the headers which belong to a single hop. That is what carries the user
-into the workflow module.
+into the workflow module. The proxy passes on every cookie and the `Authorization` header.
 
 So the workflow module is the one which checks. `/wm/**` is not authenticated by the cockpit's own
 filter chain; the module behind it reads the cookie, verifies the signature and builds its own
@@ -271,8 +271,8 @@ Spring Boot does it with OAuth 2 and OpenID Connect: the token travels in the `A
 header, and a workflow module verifies it without holding the key it was signed with. Which
 release brings that is still open.
 
-A module which checks nothing is reachable by every logged-in user of the cockpit, whatever the
-lists show them.
+A module which checks nothing is reachable by everybody who can reach the cockpit, logged in or not,
+whatever the lists show.
 
 ## Who sees which workflow module
 
