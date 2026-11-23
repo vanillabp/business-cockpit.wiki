@@ -52,9 +52,11 @@ login. If the directory keeps a cache, it is gone once the cache expires.
 
 The subject of the token is the name of the login. For a login by user name and password that is
 the user name. For a login by OpenID Connect it is the claim Spring Security names the user by,
-`sub` unless you set `user-name-attribute`. Your directory has to know the user by this id. A user
-the directory does not know keeps the login but has no groups, and the log warns about it once a
-minute at most. If `getUser` throws, the request fails and the log shows the error.
+`sub` unless you set `user-name-attribute`. Your directory has to know the user by this id. A
+request of a user the directory does not know goes on without groups, and the log warns about it
+once a minute at most. Once the directory knew the user, its login is not renewed any more, see
+[When a user leaves](#when-a-user-leaves). If `getUser` throws, the request fails and the log shows
+the error.
 
 Because `getUser` runs on every request, cache inside the directory when it asks a remote system
 like an identity provider or LDAP. Without a cache, every HTTP request becomes a question to that
@@ -96,6 +98,39 @@ deployment writes the key into its configuration once.
 `/logout` clears the cookie and sends the browser to the start page. With a login at an OpenID
 Connect provider, the logout ends the session at the provider as well, see
 [Logging out at the provider](#logging-out-at-the-provider).
+
+### When a user leaves
+
+The cockpit renews its token by itself and asks no identity provider for it. What ends the login
+of a user who leaves is the user directory. Once `getUser` does not find a user it found before, the
+login is not renewed any more. It ends when the token expires, at most twelve hours later. The
+token notes in the claim `known_to_directory` that the directory knew the user, at the login or at
+a renewal. A user who is disabled in Keycloak counts as unknown. For LDAP a user counts as unknown
+when its entry is gone, or no longer found below `user-search-base`. The LDAP directory reads no
+attribute which marks a locked account, so remove the user, or move it out of `user-search-base`.
+
+How fast this works depends on the cache of the directory, because the renewal uses the answer of
+`getUser` which the request asked for anyway. The directories the cockpit brings keep a user for 14
+hours and forget every user at 2 a.m. So they notice that a user is gone on the next day at the
+latest, and the last token expires at most twelve hours later: with the defaults the login ends at
+most 26 hours after the change, usually during the next day. Is that too slow for a user? Then
+empty the cache with the actuator endpoint `userdirectorycache`, see
+[A user directory for Keycloak or LDAP](#a-user-directory-for-keycloak-or-ldap). The login then ends
+at most `expires-duration` later, twelve hours by default. Until it does, the token is valid at the cockpit
+and at every workflow module which checks it. There is no list of single tokens which are not valid
+any more. Only a new signing key ends all logins at once.
+
+`business-cockpit.jwt.cookie.unknown-user-renewal` chooses what happens:
+
+| Value | What it does |
+|---|---|
+| `refuse-if-known-before` | The default. The login is not renewed once the directory does not know the user any more. A user the directory never knew keeps the login as before |
+| `refuse` | The login of a user the directory does not know is never renewed. If your directory knows nobody by the id of the login, every login ends after twelve hours |
+| `allow` | Every login is renewed up to `max-login-duration`, whatever the directory says |
+
+The default keeps an application running whose directory does not know its users yet, for example
+because the directory and the login do not agree on the id. The log warns about every such user.
+Once the directory knows the users, consider `refuse`.
 
 ## Groups and how they grow
 
@@ -706,8 +741,10 @@ a line to copy. So you can start with the property above and follow the messages
 
 Both directories keep a user with its groups for 14 hours, and they forget every user each night at
 2 a.m., in the time zone of the server. So the directory is asked about once per user and day, and a
-group given or taken away counts the next day at the latest. A locked account ends earlier, because
-the login is not refreshed any more once the identity provider refuses it.
+group given or taken away counts the next day at the latest. A user who is removed or disabled loses
+the login the same way: once the directory does not find the user any more, the login is not
+renewed, and it ends when its token expires. With the defaults that is at most 26 hours after the
+change, see [When a user leaves](#when-a-user-leaves).
 
 | Key | Default | What it does |
 |---|---|---|
@@ -753,9 +790,9 @@ lets only operations in.
 
 What both directories do with a question:
 
-- `getUser` answers the user with its groups. A user the directory does not know keeps the login
-  but has no groups, see [Logging in and the token](#logging-in-and-the-token). That answer is
-  cached as well.
+- `getUser` answers the user with its groups. A request of a user the directory does not know goes
+  on without groups, and the login is not renewed any more if the directory knew the user before,
+  see [When a user leaves](#when-a-user-leaves). That answer is cached as well.
 - If Keycloak or LDAP cannot be reached or refuses the cockpit, `getUser` throws, and the request
   fails. The message says what to check. A failure is not cached, so the next request asks again.
 - A search and the list of all users answer users without their groups. The cockpit reads only the
@@ -798,7 +835,7 @@ login names the user by, because that is the subject of the cockpit's token:
   claim if you configure nothing else.
 
 The groups of a user are the names of the groups it is a direct member of. A user who is disabled
-in Keycloak counts as unknown.
+in Keycloak counts as unknown, so the login ends, see [When a user leaves](#when-a-user-leaves).
 
 ### LDAP
 
