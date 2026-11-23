@@ -72,6 +72,8 @@ cockpit is only the place it is shown in.
 1. [Security](Security)<br>
    Logging in, how a user reaches a workflow module, which cases and tasks that user gets to see,
    and how to put an identity provider in front of it.
+1. [Security audit](Security-audit)<br>
+   How the code is audited for security bugs, what each run found, and the commits which fixed it.
 1. [Configuration](Configuration)<br>
    Every key the cockpit server reads and every key a workflow module reads, and the four levels a
    value may be written at.

@@ -1,6 +1,7 @@
 The cockpit and the workflow modules are separate applications, and the user should notice none of
 that. One login, one address in the browser, and every part knows who is looking at it. This page
-says how that works and what each part decides.
+says how that works and what each part decides. How the code is checked for security bugs, and
+what those checks found, is on the page [Security audit](Security-audit).
 
 The library brings no login. The application writes it, in two security chains. The delivered
 application `container` sends the browser to an OpenID Connect provider. In its profile `local` that
