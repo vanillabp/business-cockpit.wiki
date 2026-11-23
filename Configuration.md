@@ -190,6 +190,29 @@ Notifications are off until an e-mail sender is configured:
 | `business-cockpit.notification.cleanup-interval` | `PT1H` | How often sent notifications are cleared out |
 | `business-cockpit.notification.cleanup-sent-older-than` | `PT48H` | How long a sent one is kept |
 | `business-cockpit.notification.templates.email` | `classpath:templates/notification/email/` | Where the e-mail templates are read from |
+| `business-cockpit.notification.task-path.<language>` | `aufgabe` for `de`, `task` for `default` | The path of the page of one task in the user interface, which the link of the mail leads to |
+| `business-cockpit.notification.task-list-path.<language>` | `aufgaben` for `de`, `tasks` for `default` | The path of the task list in the user interface, which the mail links as well |
+
+A mail links the page of its task and the task list. A link is the address of the cockpit,
+`business-cockpit.application-uri`, then the path of the recipient's language, and for a task its
+id: `https://cockpit.example.com/aufgabe/4711` for a German user, `/task/4711` for everybody else.
+These are the paths the user interface of the cockpit answers. A user interface with other paths
+names them per language, and `default` holds the path of every language without a key of its own.
+A key adds to the defaults, so only what differs is written:
+
+```yaml
+business-cockpit:
+  notification:
+    task-path:
+      default: tasks
+      de: aufgaben
+      fr: taches
+    task-list-path:
+      fr: taches
+```
+
+The delivered templates read the two paths as `taskPath` and `taskListPath`. A template of your own
+can use them too.
 
 Two files are looked for below that path, `email-header` for the subject and `email-body` for the
 text, each as `.ftlh` before `.ftl`. An `.ftlh` produces an HTML mail, an `.ftl` a plain one, and a
