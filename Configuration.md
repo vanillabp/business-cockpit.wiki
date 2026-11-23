@@ -100,9 +100,9 @@ with 400. The cockpit remembers the last 1,000 combinations it sorted without an
 was forgotten and comes back is logged again.
 
 A sort may name only one of the fields which hold a list: `candidateUsers` or `candidateGroups` of
-a user task, `accessibleToUsers` or `accessibleToGroups` of a case. MongoDB cannot build one index
-over two such fields. On an empty collection it would build it and then refuse every later report
-of a task which holds both fields. A sort which names two of them is answered with 400. If an
+a user task, `accessibleToUsers` or `accessibleToGroups` of a case. MongoDB refuses a document with
+two such fields under one index over several fields, with code 171. A sort which names two of them
+is answered with 400. If an
 earlier version created such an index, the reports of user tasks fail with a reason which says so.
 Drop that index; its name starts with `_sort_` and names both fields.
 

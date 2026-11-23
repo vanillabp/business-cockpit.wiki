@@ -510,16 +510,14 @@ read, and writing it is refused with 409.
 ## What the GUI API answers when something goes wrong
 
 Every answer of the GUI API with a text body says `text/plain`, and every answer below `/gui/api/`
-carries the header `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`. A browser
-which opens a path of the API like a page shows the text as text, and runs nothing in it. The user
+carries the header `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`. The user
 interface and the screens of the workflow modules below `/wm/` are not affected by the header.
 
 A parameter of the wrong type, like `markAsRead=yes`, is answered with 400. The answer names the
 parameter and does not repeat the value.
 
 An unexpected error is answered with 500 and a fixed text which holds an error id. The message of
-the error stays in the log of the cockpit, on the line with the same id. It can name hosts,
-addresses or values of the request, which are not for the browser. When a user reports a 500, ask
+the error stays in the log of the cockpit, on the line with the same id. When a user reports a 500, ask
 for the id and look for it in the log.
 
 ## How large a request may be
@@ -537,8 +535,8 @@ setting of a user holds at most what fits into the body limit.
 
 The settings of a user, the notification configuration and the recipient configurations are free
 JSON a user writes into the user's own document. The key `_class` is refused there with 400, as the
-name of a setting and at any depth inside a value. The database layer of the cockpit reads that key
-as the Java type of a stored value, so a document which held it could no longer be read.
+name of a setting and at any depth inside a value, because the database layer of the cockpit reads
+that key as the Java type of a stored value.
 
 A document written before this rule can still hold the key. The cockpit then logs a warning at
 startup which names each such user and field. Remove the key in MongoDB, for example with an
