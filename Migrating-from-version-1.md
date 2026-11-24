@@ -1,12 +1,21 @@
 An application which reported to the Business Cockpit with the version 1 adapters keeps almost
 everything. The business code is untouched, and so is the configuration. What changes is the
 dependency, and the reason it changes is that the whole application moves from VanillaBP 1 to
-VanillaBP 2.
+VanillaBP 2. If you do not want to read all of it, change the dependency, start the application
+and fix what the log names. [What ends the first start](#what-ends-the-first-start) lists what it
+can name.
 
 So this is a step inside a bigger move rather than a migration of its own. What VanillaBP 2 asks of
 your application is in
 [its own upgrade guide](https://github.com/vanillabp/adapter-platform-integration/wiki); this page
 is only about the cockpit's half.
+
+The full checklist is the cockpit's [UPGRADE.md](https://github.com/vanillabp/business-cockpit/blob/main/UPGRADE.md). Each heading in it is one item, so you can
+go through the file and tick off what applies to you. For an application which reports to the
+cockpit, read the section [Up to 1.0.0](https://github.com/vanillabp/business-cockpit/blob/main/UPGRADE.md#up-to-100). Many of its entries are about the cockpit
+application itself, and you can skip those. The section
+[From 0.4.x and earlier](https://github.com/vanillabp/business-cockpit/blob/main/UPGRADE.md#from-04x-and-earlier) is only for a Business Cockpit of your own.
+This page covers the same steps for your application and says why each one is needed.
 
 1. [What stays](#what-stays)<br>
    The code and the keys you do not have to touch.
@@ -16,6 +25,8 @@ is only about the cockpit's half.
    Nine of them, one reason each.
 1. [What behaves differently](#what-behaves-differently)<br>
    The six changes you will notice in the cockpit.
+1. [What ends the first start](#what-ends-the-first-start)<br>
+   The checks which stop your application, one line each.
 1. [Your own way to the cockpit](#your-own-way-to-the-cockpit)<br>
    What becomes of a publishing bean of version 1.
 1. [Where the version 1 documentation lives](#where-the-version-1-documentation-lives)<br>
@@ -141,6 +152,36 @@ being switched on quietly. The entry `Every report names an initiator, and one n
 answers it` in [UPGRADE.md](https://github.com/vanillabp/business-cockpit/blob/main/UPGRADE.md) is
 the short version, and [Who caused it](Reporting-workflows-and-user-tasks#who-caused-it-the-initiator)
 is the long one.
+
+## What ends the first start
+
+Version 2 checks the cockpit's configuration while the application starts. Version 1 found a broken
+setting when the first event came, or never. Each of these checks ends the start, and the message
+names the cause and the way out. This list names every check of the cockpit adapter which a version
+1 application can run into. Where [UPGRADE.md](https://github.com/vanillabp/business-cockpit/blob/main/UPGRADE.md) has an entry for it, the link leads there.
+
+- **A key which is gone.** These are the nine keys in [the table above](#the-keys-which-are-gone).
+  The message says what became of the key.
+- **A key the adapter does not read.** Version 1 on Spring Boot ignored a typo below
+  `vanillabp.cockpit` or in the `cockpit` section of a module, a workflow or a user task. Now the
+  start ends, and the message names the key you most likely meant. This also catches a user task
+  written below `tasks.<task>` instead of `user-tasks.<task>`
+  ([the entry](https://github.com/vanillabp/business-cockpit/blob/main/UPGRADE.md#a-key-the-adapter-does-not-read-ends-the-start-on-spring-boot-too)).
+- **No `initiator-source`.** The key has no default. Write `by-application` or `system`, see
+  [what behaves differently](#what-behaves-differently)
+  ([the entry](https://github.com/vanillabp/business-cockpit/blob/main/UPGRADE.md#every-report-names-an-initiator-and-one-new-key-says-who-answers-it)).
+- **A `template-loader-path` without `classpath:` or `file:`.** The message repeats your value with
+  both prefixes, see [what behaves differently](#what-behaves-differently).
+- **`group-hierarchy-bean-name`.** Write a fixed hierarchy below `group-hierarchy`, or keep a
+  `WorkflowModuleGroupHierarchy` bean which names its module. A module with such a bean and
+  `group-hierarchy` as well does not start. Neither does a bean for a module which reports nothing
+  to the cockpit ([the entry](https://github.com/vanillabp/business-cockpit/blob/main/UPGRADE.md#group-hierarchy-bean-name-becomes-a-bean)).
+
+One change shows up before the start. The version 1 adapter brought the cockpit's `commons` artifact
+along, and that artifact is gone. If your code imports a class from `io.vanillabp.cockpit.commons`,
+for instance `WorkflowModuleGroupHierarchy` for a hierarchy bean, it does not compile. The entry
+[`commons` is gone](https://github.com/vanillabp/business-cockpit/blob/main/UPGRADE.md#commons-is-gone-support-and-the-library-module-take-its-classes) gives the
+new package of each class.
 
 ## Your own way to the cockpit
 
