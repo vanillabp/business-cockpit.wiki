@@ -75,8 +75,8 @@ report is written before it is sent.
 
 ## The keys which are gone
 
-Every key not named here is the key it was. These do nothing any more, and on Quarkus a leftover one
-ends the build with a message saying what became of it:
+Every key not named here is the key it was. These do nothing any more. A leftover one ends the start
+of your application with a message saying what became of it:
 
 | Version 1 key | Why it is gone |
 |---|---|
@@ -94,7 +94,6 @@ Two keys are not version 1's. `kafka.bootstrap-servers` and `kafka.properties.*`
 1 took from `spring.kafka.bootstrap-servers` and `spring.kafka.producer.*`: the adapter builds its
 own producer now, and does so on both platforms.
 
-A key which is gone ends the start on both platforms, and the message says what became of it.
 
 ## What behaves differently
 
@@ -162,7 +161,7 @@ names the cause and the way out. This list names every check of the cockpit adap
 
 - **A key which is gone.** These are the nine keys in [the table above](#the-keys-which-are-gone).
   The message says what became of the key.
-- **A key the adapter does not read.** Version 1 on Spring Boot ignored a typo below
+- **A key the adapter does not read.** Version 1 ignored a typo below
   `vanillabp.cockpit` or in the `cockpit` section of a module, a workflow or a user task. Now the
   start ends, and the message names the key you most likely meant. This also catches a user task
   written below `tasks.<task>` instead of `user-tasks.<task>`
