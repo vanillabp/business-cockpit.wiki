@@ -15,7 +15,7 @@ The easiest start is one of the cockpit frontend blueprints in
 [vanillabp-blueprints](https://github.com/vanillabp-blueprints/blueprints). They build the manifest,
 the entries and the web components, in React, Vue and Angular.
 
-Up to 0.8 the cockpit loaded the parts through webpack module federation, from a `remoteEntry.js`.
+Up to 0.4 the cockpit loaded the parts through webpack module federation, from a `remoteEntry.js`.
 From 1.0 on that way is gone, together with the React user interface which came with the cockpit.
 [Releases](Releases#up-to-100) says what changed.
 

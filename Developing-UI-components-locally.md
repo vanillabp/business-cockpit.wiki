@@ -9,7 +9,7 @@ The dev shell is the way out. It is a small web application which stands in for 
 you write a form. Behind it runs the dev shell simulator, which answers what the cockpit would
 answer. Neither a cockpit nor a BPMS runs while you work.
 
-Up to version 0.8 the cockpit loaded modules with webpack module federation. The packages
+Up to version 0.4 the cockpit loaded modules with webpack module federation. The packages
 `@vanillabp/bc-dev-shell-react`, `@vanillabp/bc-dev-shell-angular` and `@vanillabp/bc-dev-shell-vue`
 on npmjs.com belong to that time and do not work with ES modules.
 

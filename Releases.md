@@ -6,7 +6,7 @@ The short version: the cockpit goes 1.0 together with VanillaBP 2.0, and everyth
 step on the way there.
 
 1. [The lines](#the-lines)<br>
-   Which version brings what, including the gap in the numbering.
+   Which version brings what, and why 1.0 follows 0.4.
 1. [Which cockpit goes with which VanillaBP](#which-cockpit-goes-with-which-vanillabp)<br>
    The one table a workflow module needs.
 1. [What each step asks of you](#what-each-step-asks-of-you)<br>
@@ -17,20 +17,19 @@ step on the way there.
 | Version | What it brings |
 |---|---|
 | up to 0.3.x | Spring Boot 3, Java 17, a reactive backend |
-| 0.4.x | Spring Boot 4.1 and Java 21, still reactive |
-| 0.5 to 0.7 | Held free. Nothing is released here except further work on the reactive line |
-| 0.8.0 | The blocking backend: Spring MVC on virtual threads. The cockpit is split into a library and a container |
-| 1.0 | VanillaBP 2, released together with VanillaBP 2.0. The version 1 adapters are removed, and the cockpit adapters move to a repository per BPMS |
+| 0.4.x | Spring Boot 4.1 and Java 21, still reactive. 0.4.3 is the last release before 1.0 |
+| 1.0 | VanillaBP 2, released together with VanillaBP 2.0. The backend is blocking: Spring MVC on virtual threads. The cockpit is split into a library and a container. The version 1 adapters are removed, and the cockpit adapters move to a repository per BPMS |
 
-The gap between 0.4 and 0.8 is deliberate. The reactive line may still need releases for
-applications which are not ready to move, and those get the numbers in between. So a version in that
-range is a source of the upgrade to 0.8.0, never a target.
+1.0 follows 0.4 directly. 0.8.0 was planned as the first release on Spring MVC and never came out,
+so its changes arrive with 1.0. The numbers in between stay free for the reactive line, in case an
+application which is not ready to move needs a fix. So a version in that range is a source of the
+upgrade to 1.0, never a target.
 
 ## Which cockpit goes with which VanillaBP
 
 | Your workflow module runs on | Use the cockpit adapters of |
 |---|---|
-| VanillaBP 1 | The version 1 adapters of the cockpit repository, up to and including 0.8.x |
+| VanillaBP 1 | The version 1 adapters of the cockpit repository, up to and including 0.4.x |
 | VanillaBP 2 | The three cockpit adapter repositories, from 1.0 on |
 
 The cockpit server itself is looser than that table suggests. What a workflow module reports travels
@@ -49,9 +48,13 @@ carry the line, for example `1.0.0-8.9`.
 Spring Boot 4.1 and Java 21. An application on 0.3.x or earlier carries that upgrade before anything
 else, and the cockpit is the smaller half of it.
 
-### Up to 0.8.0
+### Up to 1.0.0
 
-This is the big one for a derived cockpit application, and nothing at all for a workflow module.
+1.0.0 is the next release after 0.4.3, and it carries two big steps. The blocking backend is the big
+one for a derived cockpit application, and nothing at all for a workflow module. VanillaBP 2 is the
+big one for a workflow module, and small for a derived cockpit.
+
+#### The blocking backend
 
 The backend was reactive and is now blocking. What survives is everything which is not a signature:
 the MongoDB data is untouched, no collection is renamed, the REST contracts keep their
@@ -63,7 +66,7 @@ no `ServerWebExchange`, no `ReactiveMongoTemplate`, no `SecurityWebFilterChain`.
 constants is renamed as well, the request matchers of `WebSecurityConfiguration`, and that one
 breaks a derived security chain at compile time.
 
-The second change of this release is the split: `container` used to be both the library and the
+The second change is the split: `container` used to be both the library and the
 application, and a derived application now depends on `business-cockpit` instead.
 [Building a custom Business Cockpit](Building-a-custom-Business-Cockpit) describes what that means.
 
@@ -79,9 +82,7 @@ There is a skill for this upgrade, `business-cockpit-upgrade-to-blocking` in the
 reports what it found before it changes anything, which is the useful part: the compiler finds the
 reactive code too, but one file at a time.
 
-### Up to 1.0.0
-
-This is the big one for a workflow module, and small for a derived cockpit.
+#### VanillaBP 2
 
 The version 1 adapters are gone from the cockpit repository, and a workflow module moves to the
 cockpit adapter of its BPMS, in that BPMS' own repository.
