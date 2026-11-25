@@ -96,7 +96,16 @@ for Angular, a component or a plugin for Vue. What you hand it is the same every
 - the functions of your data entries, imported from their source files,
 - your components, by the names of their web components,
 - the style your web components write into their shadow roots,
-- the id of your workflow module.
+- the id of your workflow module,
+- optionally `devShellPages`, pages only the dev shell shows, for example one which drives your
+  process to the next user task. Each has an `id`, a title per language and a component. The start
+  page links them, and they open under `/dev-shell-pages/<id>`. So a page you need while developing
+  does not mean changing the dev shell package and publishing it again.
+
+The start page also links a page with the columns of the lists. It calls the column functions of
+your data entries `UserTaskList` and `WorkflowList` for the tasks and cases of the simulator and
+shows the result as a table. Columns have no component of their own, so this is the place to find
+a wrong `path` before the cockpit shows an empty cell.
 
 The Business Cockpit repository itself publishes no dev shell package for ES modules. So the user
 task blueprints have no dev shell yet, and their `npm run start` says so. The blueprint
