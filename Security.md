@@ -380,8 +380,14 @@ module can prove who sees it, see
 
 The bean decides nothing else. It does not decide about the task list and the case list. Whether a
 user sees a task or a case is decided for each of them, from what was reported about it, see the
-next two sections. So a user who may not see a module may still see its tasks and cases. And it
-does not protect the module. The proxy path `/wm/<workflow-module-id>/` does not ask for the groups,
+next two sections. So a user who may not see a module may still see its tasks and cases. But a
+user interface loads the forms and pages of a module only from the modules in the list. Such a
+user finds the task and gets no form. So name every group which is a candidate of one of the
+module's user tasks, and every group which sees one of its cases, in `getAccessibleToGroups`, or
+let it stand for one of these groups in the group hierarchy of the module. A group for one feature,
+like the members who may start a process from the header, is a role the module checks itself. The
+blueprint `cockpit-header-extension-backend` keeps that role apart from the access group. The
+bean does not protect the module either. The proxy path `/wm/<workflow-module-id>/` does not ask for the groups,
 so a user who knows an address of the module reaches it, and the module checks the request itself,
 see [Reaching a workflow module](#reaching-a-workflow-module).
 
