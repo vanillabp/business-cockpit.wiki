@@ -478,8 +478,9 @@ A workflow module on Quarkus depends on `business-cockpit-quarkus-support` inste
 </dependency>
 ```
 
-Name the version yourself. Do not import `business-cockpit-bom` into a Quarkus application: it
-imports the Spring Boot BOM, and those versions would win over the ones Quarkus brings.
+You can leave the version out if your application imports `business-cockpit-bom` next to
+`quarkus-bom`. The cockpit's BOM names only the cockpit's own artifacts and the VanillaBP BOM, so the
+versions Quarkus brings stay as they are. Without it, name the version yourself, as above.
 
 It has the same parts as on Spring Boot, in the same packages:
 
