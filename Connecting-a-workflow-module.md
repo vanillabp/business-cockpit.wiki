@@ -277,7 +277,8 @@ It has six parts:
 - `io.vanillabp.cockpit.support.security.usercontext` tells your code who sent the request.
   `UserContext` gives the user's id and details, and `GroupHierarchyResolver` adds the groups your
   module's group hierarchy derives from the ones the user has. `UserDetailsImpl` is a plain
-  implementation of `UserDetails`, for code which builds the details of a user itself.
+  implementation of `UserDetails`, for code which builds the details of a user itself. See
+  [The groups of the user](#the-groups-of-the-user) for how a module reads them.
 - `io.vanillabp.cockpit.support.usertask` holds the three exceptions a form of your module needs.
   Throw `BcUnknownTaskException` when the task id of a request does not belong to the workflow,
   `BcTaskNotOpenException` when the task was completed or canceled already, for example because the
@@ -301,6 +302,35 @@ optional dependencies of it, so a module which checks the login adds
 `spring-boot-starter-security` and `spring-security-oauth2-jose` itself. One which only uses REST
 clients needs neither. A client which fetches an OAuth token needs
 `spring-security-oauth2-client`, and the start says so if it is missing.
+
+### The groups of the user
+
+The login token of the cockpit names the user and carries no groups, on purpose. Your module still
+gets them, on every request: `support` asks your `UserDirectoryService` for the user, your group
+resolver adds what your group hierarchy derives, if you configured one, and the groups become the
+authorities of the request. Read them from the
+user of the request:
+
+```java
+final var user = userContext.getUserLoggedInDetails();
+if (!user.hasAuthority("RISK_ASSESSMENT")) {
+  throw new BcUnauthorizedException("Only risk assessment may decide");
+}
+// four eyes: the user who decides is not the user who requested
+if (user.getId().equals(loanRequest.getRequestedBy())) {
+  ...
+}
+```
+
+`getAuthorities()` holds every group of the user and `USER_<id>`, so a list of authorities can name
+single users as well as groups. On Spring Boot they are the authorities of Spring Security, and
+`@PreAuthorize("hasAuthority('RISK_ASSESSMENT')")` works. On Quarkus they are the roles of the
+request, and `@RolesAllowed("RISK_ASSESSMENT")` works.
+
+So do not read groups from the token, and do not keep a second list of who is in which group next
+to the directory. The directory is the one source. It has to know the same users by the same ids as
+the cockpit's, so in production it asks the same system as the cockpit, for example Keycloak or
+LDAP. In tests and in the dev shell a directory with fixed users is enough.
 
 The setup of the simulator in the cockpit's repository is a working example, in
 [WebSecurityConfiguration](https://github.com/vanillabp/business-cockpit/blob/main/development/simulator/src/main/java/io/vanillabp/cockpit/simulator/config/WebSecurityConfiguration.java).
