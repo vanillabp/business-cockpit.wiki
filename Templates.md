@@ -16,7 +16,7 @@ from the BPMN file. That works, and for a while it is enough.
 1. [Languages](#languages)<br>
    How one template serves several, and what happens without templates.
 1. [What a template is handed](#what-a-template-is-handed)<br>
-   The template context, and the one dependency a date needs.
+   The template context, the one dependency a date needs, and a test for missing values.
 1. [Naming a template from your code](#naming-a-template-from-your-code)<br>
    Setting a value which is read as a template name.
 
@@ -181,8 +181,35 @@ A `java.time` value is the one thing which needs help. Put
 `OffsetDateTime`; without it a template touching one fails and says so in the log. Version 1
 required that library from everybody. Here it is your choice, because most titles are text.
 
+A user task renders all of its texts with its own template context, and that includes the title of
+its workflow. So `workflow-title.ftl` reads the template context of every user task as well, and
+each task needs the values it reads. This is the mistake which happens most.
+
 A template which fails to render leaves the text as it was and writes the reason to the log. It does
-not stop the report.
+not stop the report. For a value the template context does not have, the log names the template,
+the value and the task:
+
+```
+The template 'classpath:loan-approval/business-cockpit-templates/workflow-title.ftl' for the user
+task 'assessRisk' of the workflow 'LoanApproval' in the workflow module 'loan-approval' reads
+'loan.number', which its template context does not have. ...
+```
+
+The cockpit adapter cannot check this when the application starts. The template context is an
+object your details provider builds for each report, so only a test which builds one knows it.
+Check it in a test of your workflow module with `TemplateContextCheck`, which comes with the cockpit
+adapter. It renders the templates the way the adapter does and fails with the same messages:
+
+```java
+TemplateContextCheck
+    .ofWorkflowModule("loan-approval", "en", "de")
+    .assertUserTask("LoanApproval", "assessRisk", Map.of("loan", aLoan()));
+```
+
+Name the languages of `i18n-languages`, and build the template context the way your details
+provider does, best by calling the same method. `assertWorkflow` checks the templates of a workflow.
+A module which keeps its templates elsewhere or renames a segment says so with
+`withTemplateLoaderPath`, `withTemplatePathOfWorkflow` and `withTemplatePathOfUserTask`.
 
 ## Naming a template from your code
 
