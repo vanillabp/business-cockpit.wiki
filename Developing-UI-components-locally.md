@@ -237,6 +237,34 @@ token. They count for your application as well, with the lowest priority. So you
 `application.yaml` names only what you want different, and the users. Nothing has to be copied, and a
 default changed in a later release of the simulator reaches your application.
 
+One of the defaults is `spring.jpa.open-in-view: false`. The simulator stores a report in one
+transaction and repeats it when another report about the same task or case came first. Each attempt
+needs an entity manager of its own, so the request must not hold one open. Keep it switched off.
+If controllers of your own load lazy fields after their transaction, you can switch it on again,
+but then two reports which arrive at the same moment may not both be kept.
+
+### Another database than H2
+
+If your application keeps the simulator's tables in a database of its own, let Liquibase create
+them. The simulator ships the changelog `db/changelog/dev-shell-simulator.yaml`, and your changelog
+includes it:
+
+```yaml
+databaseChangeLog:
+  - include:
+      file: db/changelog/dev-shell-simulator.yaml
+```
+
+Set `spring.jpa.hibernate.ddl-auto: validate`, because the default is `update`. Then a column the
+changelog misses stops the start with its name, instead of failing every report with a 500.
+
+The changelog writes the names of tables and columns in upper case, as the entities do. MySQL on
+Linux tells table names apart by case, and Spring Boot's default naming looks for them in lower
+case. Either start MySQL with `lower_case_table_names=1`, or set
+`spring.jpa.hibernate.naming.physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl`.
+The second also changes the names of the tables and columns of your own entities, so take it only
+if they name them in `@Table` and `@Column`.
+
 ### What your module reports beyond the official API
 
 A report about a user task carries more than the official API shows: who must not work on the task
