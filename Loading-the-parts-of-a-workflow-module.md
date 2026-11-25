@@ -457,6 +457,18 @@ active once the form in `body` has its required fields. For this the user task a
 `sendTo(target, message)` and `receiveMessage(handler)`. The cockpit carries such a message from one
 area to the other as a DOM event. An all-in-one form needs no messages.
 
+### A diagram of the process
+
+A part which shows the process, for example the page of a case with the steps done so far, draws
+the BPMN file with [bpmn-js](https://bpmn.io/toolkit/bpmn-js/), the `Viewer` or the
+`NavigatedViewer`. Mark the current step and the steps done with markers and overlays, and put the
+two stylesheets of bpmn-js into the shadow root with your own style. Import bpmn-js only in the
+visual entry of that part, so it gets a chunk of its own and loads only when the diagram is shown.
+It comes from npmjs, also if the npm registry of your organisation does not mirror it. Keep the
+bpmn.io logo in the corner of the diagram: the bpmn.io license forbids removing it. A picture of a
+diagram for a document comes from the same renderer, with
+[`bpmn-to-image`](https://github.com/bpmn-io/bpmn-to-image).
+
 ## The header and dialogs
 
 Every further extension point follows the same pattern. The module names a data entry in its
