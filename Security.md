@@ -322,9 +322,15 @@ The request is forwarded as it is. The cookie goes along, because a browser send
 and the proxy strips only the headers which belong to a single hop. That is what carries the user
 into the workflow module. The proxy passes on every cookie and the `Authorization` header.
 
-So the workflow module is the one which checks. `/wm/**` is not authenticated by the cockpit's own
-filter chain; the module behind it reads the cookie, verifies the signature and builds its own
-security context from it. Today that means the module needs the same HMAC key the cockpit signs
+The cockpit checks first. A request below `/wm/` needs the login of the cockpit, the same cookie
+the GUI API needs. Without it the cockpit answers 401 and does not forward the request, also with a
+login by OpenID Connect. The user interface loads the manifest of a module with `fetch` and its
+parts with `import()`, and neither can follow a redirect to the provider. A person who is not
+logged in opens a page of the cockpit first, and that page sends them to the login.
+
+The workflow module checks once more. The cockpit's check is a second wall, not a replacement:
+the module behind the proxy reads the cookie, verifies the signature and builds its own security
+context from it. Today that means the module needs the same HMAC key the cockpit signs
 with, configured in the module and kept in step with the cockpit's. The token carries no groups, so
 the module also needs a user directory of its own which knows the same users by the same ids. It is the weakest part of this
 design, and it is the reason a module cannot simply be pointed at a different cockpit.
@@ -387,8 +393,9 @@ module's user tasks, and every group which sees one of its cases, in `getAccessi
 let it stand for one of these groups in the group hierarchy of the module. A group for one feature,
 like the members who may start a process from the header, is a role the module checks itself. The
 blueprint `cockpit-header-extension-backend` keeps that role apart from the access group. The
-bean does not protect the module either. The proxy path `/wm/<workflow-module-id>/` does not ask for the groups,
-so a user who knows an address of the module reaches it, and the module checks the request itself,
+bean does not protect the module either. The proxy path `/wm/<workflow-module-id>/` needs the login
+of the cockpit, but it does not ask for the groups. So a user who is logged in and knows an address
+of the module reaches it, and the module checks the request itself,
 see [Reaching a workflow module](#reaching-a-workflow-module).
 
 ## Who sees which workflow
@@ -683,8 +690,7 @@ public SecurityFilterChain guiHttpSecurity(
                             WebSecurityConfiguration.appInfoRequestMatcher,
                             WebSecurityConfiguration.currentUserRequestMatcher,
                             WebSecurityConfiguration.assetsRequestMatcher,
-                            WebSecurityConfiguration.staticRequestMatcher,
-                            WebSecurityConfiguration.workflowModulesProxyRequestMatcher)
+                            WebSecurityConfiguration.staticRequestMatcher)
                     .permitAll()
                     // the actuator is for operations, see "Emptying the cache at once"
                     .requestMatchers(PathPatternRequestMatcher.pathPattern("/actuator/**"))
@@ -695,7 +701,9 @@ public SecurityFilterChain guiHttpSecurity(
             .exceptionHandling(exceptions -> exceptions
                     .defaultAuthenticationEntryPointFor(
                             new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
-                            PathPatternRequestMatcher.pathPattern("/gui/api/**")))
+                            new OrRequestMatcher(
+                                    PathPatternRequestMatcher.pathPattern("/gui/api/**"),
+                                    WebSecurityConfiguration.workflowModulesProxyRequestMatcher)))
             .oauth2Login(login -> login
                     .authorizationEndpoint(endpoint -> endpoint
                             .authorizationRequestResolver(authorizationRequests))
@@ -711,8 +719,11 @@ public SecurityFilterChain guiHttpSecurity(
 }
 ```
 
-Five things have to stay. The five matchers stay permitted, because the application info, the
-current user, the static files and the proxy path are asked for before anybody is logged in.
+Five things have to stay. The four matchers stay permitted, because the application info, the
+current user and the static files are asked for before anybody is logged in. The proxy path
+`/wm/**` is not among them: it needs the login, and it gets 401 like the GUI API, because the user
+interface loads the files of a module with `fetch` and `import()`, which cannot follow a redirect
+to the provider.
 A request of the dispatcher types `ASYNC` and `ERROR` is let through. The update stream answers from
 another thread, and when the browser goes away, Tomcat dispatches the same request once more.
 `PassiveJwtSecurityFilter` reads the cookie only once per request, so on that dispatch there is no
