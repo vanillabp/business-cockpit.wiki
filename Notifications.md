@@ -214,10 +214,14 @@ hourly by default.
 
 Several cockpit instances can run against the same database. Only one of them looks for changes in
 a run. It holds a lease in the collection `notification_poll_state`, which another instance takes
-over after five minutes if the holder dies. Only the instance which got the lease sends what is in
-the outbox afterwards. It gives the lease back before it sends, though. If another instance starts
-its run while the first one is still sending, both may send the same open notifications, and a
-user gets the mail twice. Delivery is at least once, not exactly once.
+over after five minutes if the holder dies. The instance gives the lease back before it sends what
+is in the outbox, so another instance may start its run and send at the same time. Before an
+instance sends a group, it claims each of its documents in the outbox. Only one instance gets the
+claim of a document, so each mail goes out once, even with a slow mail server. A claim holds for ten
+minutes. If an instance dies while it sends, another instance takes its documents over after that
+time. Only in one case does a user get a mail twice: an instance sent the mail and died before it
+could mark the document as sent. So delivery is still at least once, but a second mail needs a
+crash.
 
 Scheduling must be switched on for all of this. A custom cockpit which switches Spring's scheduling
 off sends no notifications, see [Building a custom Business Cockpit](Building-a-custom-Business-Cockpit).
