@@ -163,7 +163,8 @@ the subject and `email-body` for the text. The cockpit looks for `.ftlh` first a
 `.ftlh` template makes an HTML mail, an `.ftl` template a plain text one. The delivered templates
 include both, so the default mail is HTML. They are in English. A template with a language suffix,
 like `email-body_de.ftlh`, is used for users of that language. The language is the one stored for
-the user, or `business-cockpit.default-locale` if none is stored.
+the user, or `business-cockpit.default-locale` if none is stored. The same language picks the titles
+of the task in the mail.
 
 The templates are read from `business-cockpit.notification.templates.email`. The value starts with
 `classpath:` or `file:`. A directory of the file system lets an operator change the wording without
@@ -176,7 +177,7 @@ A template can use these values:
 |---|---|
 | `notificationType`, `notificationTypeName` | The kind of notification, like `CREATED` |
 | `forced` | `true` if the workflow module forced the mail |
-| `taskTitle`, `workflowTitle`, `taskDefinitionTitle` | The titles the workflow module reported. The English one is taken if there is one, otherwise the first one |
+| `taskTitle`, `workflowTitle`, `taskDefinitionTitle` | The titles the workflow module reported, in the language of the user. If the module did not report that language, the one of `business-cockpit.default-locale` is taken, then English, then any language there is |
 | `businessId` | The business id of the task |
 | `baseUri` | `business-cockpit.application-uri` without a slash at the end |
 | `taskPath`, `taskListPath` | The paths of the task page and of the task list in the language of the user |
