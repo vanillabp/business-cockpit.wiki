@@ -7,6 +7,9 @@ Every confirmed finding of the last run is fixed on `main`. The fixes are part o
 Business Cockpit 1.0.0 on. The cockpit adapters needed no change. The page names no details of the
 findings, and neither do the commits it links.
 
+If you found a security problem yourself, please do not open an issue. Report it privately as the
+[security policy](https://github.com/vanillabp/business-cockpit/security/policy) says.
+
 1. [The runs](#the-runs)<br>
    One row per run, newest first, with the number of findings and the commits which fixed them.
 1. [How the audit works](#how-the-audit-works)<br>
