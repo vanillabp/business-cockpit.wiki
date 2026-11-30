@@ -132,11 +132,10 @@ nothing for it. Users admitted as readers with `admittedUsers` never get a mail 
 The cockpit leaves out the user who caused a change. It reads that from the `initiator` the
 workflow module reports with each change, see
 [Reporting workflows and user tasks](Reporting-workflows-and-user-tasks#who-caused-it-the-initiator).
-This applies to the assignee of a new task, to a new personal candidate, and to the assignee of a
-completed task. A workflow module which reports no initiator makes the cockpit notify these users
-about their own actions. For `CREATED` the initiator is left out only where they are the assignee
-or a personal candidate. A user who sees a new task through a candidate group gets the mail even if
-they caused it.
+This applies to every recipient of a new task, however they see it: as the assignee, through a
+candidate group, or because the task names nobody. It also applies to a new personal candidate and
+to the assignee of a completed task. `FORCE` does not change this. A workflow module which reports
+no initiator makes the cockpit notify these users about their own actions.
 
 Each user gets each kind of notification about one task at most once per medium. A unique index on
 the outbox makes sure of that, so two runs which see the same change do not send two mails.
