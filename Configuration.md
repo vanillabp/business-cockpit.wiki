@@ -200,7 +200,8 @@ A task whose follow-up date passed within the last window is sent to the open br
 later reminder and not a lost one. A restart opens a new window, so a date which passed while the
 cockpit was down is not reported.
 
-Notifications are off until an e-mail sender is configured:
+Notifications are off until an e-mail sender is configured. [Notifications](Notifications) explains
+when a mail is sent and to whom:
 
 | Key | Default | What it is |
 |---|---|---|

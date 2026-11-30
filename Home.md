@@ -77,6 +77,9 @@ cockpit is only the place it is shown in.
 1. [Configuration](Configuration)<br>
    Every key the cockpit server reads and every key a workflow module reads, and the four levels a
    value may be written at.
+1. [Notifications](Notifications)<br>
+   When the cockpit sends a mail, who gets it, what the workflow module and each user decide, and
+   what happens when a mail cannot be sent.
 
 ### Building a cockpit of your own
 
