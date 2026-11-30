@@ -8,7 +8,9 @@ notification settings.
 
 What people ask most often is when a mail comes and who gets it. A mail comes for four kinds of
 change: a new task, a task offered to a user by name, a taken-over task which somebody else
-completed, and a taken-over task which the process cancelled. It reaches only users who logged in
+completed, and a taken-over task which the process cancelled. A new task which names people as
+candidates is mailed to these people only, and not to the members of its groups. A mail reaches
+only users who logged in
 within the last 90 days, and it is late by up to one interval, which is one minute by default. A
 workflow module can force a mail or stop it per task with `notificationDelivery`. The rest of this
 page explains each of these rules and what happens when a mail cannot be sent.
@@ -18,7 +20,7 @@ page explains each of these rules and what happens when a mail cannot be sent.
 1. [When a mail is sent](#when-a-mail-is-sent)<br>
    The four kinds of notification and the cycle which finds them.
 1. [Who gets a mail](#who-gets-a-mail)<br>
-   Visibility, the initiator, active users and the settings of each user.
+   Visibility, named candidates, the initiator, active users and the settings of each user.
 1. [What the workflow module decides](#what-the-workflow-module-decides)<br>
    `notificationDelivery` with `USER_CONFIG`, `FORCE` and `SUPPRESS`.
 1. [What a mail looks like](#what-a-mail-looks-like)<br>
@@ -67,7 +69,7 @@ There are four kinds of notification:
 
 | Kind | When | Who |
 |---|---|---|
-| `CREATED` | A new task was reported | Every user who can see the task in the task list, see [Who gets a mail](#who-gets-a-mail) |
+| `CREATED` | A new task was reported | Every user who can see the task in the task list, unless the task names people as candidates, see [Who gets a mail](#who-gets-a-mail) |
 | `CANDIDATE_USER` | A user was named as a candidate of a task | That user, once, at the time they become a candidate |
 | `COMPLETED` | A task which somebody had taken over was completed | The assignee, but only if somebody else completed it |
 | `CANCELED` | A task which somebody had taken over was cancelled by the process | The assignee |
@@ -119,6 +121,14 @@ names nobody is visible to everyone, so every active user with notifications on 
 it. A user named as a personal candidate gets `CANDIDATE_USER` instead of `CREATED`. A user whom the
 task excludes by name gets nothing, even if one of their groups would see the task.
 
+A task which names people as candidates says who is meant to work on it. Then only these people get
+a mail. The members of its candidate groups still see the task in their task list, but they get no
+`CREATED` mail. This holds as long as at least one of the named people is not also excluded by
+name. A task whose named people are all excluded is mailed to its groups as before. The assignee of
+a task which was reported as taken over still gets `CREATED`, because the task is addressed to
+them in person. A person added as a candidate later gets `CANDIDATE_USER`, and the groups get
+nothing for it. Users admitted as readers with `admittedUsers` never get a mail about a new task.
+
 The cockpit leaves out the user who caused a change. It reads that from the `initiator` the
 workflow module reports with each change, see
 [Reporting workflows and user tasks](Reporting-workflows-and-user-tasks#who-caused-it-the-initiator).
@@ -144,7 +154,7 @@ whether the users' own settings count:
 
 `FORCE` does not widen the set of recipients. The rules of [Who gets a mail](#who-gets-a-mail) still
 apply, so a user who was away for longer than the active window or who cannot see the task gets no
-mail. How to set the field is described in
+mail. A forced task which names people as candidates is mailed to these people only. How to set the field is described in
 [Reporting workflows and user tasks](Reporting-workflows-and-user-tasks).
 
 ## What a mail looks like

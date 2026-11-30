@@ -384,7 +384,10 @@ field alone.
 `notificationDelivery` decides whether the cockpit notifies at all. `USER_CONFIG` leaves it to each
 user's own notification settings and is the default. `FORCE` notifies whatever those settings say,
 and the notification is marked as forced. `SUPPRESS` means the cockpit sends nothing, which is what
-you want when your own application already sends a message about this task.
+you want when your own application already sends a message about this task. Who gets a mail about
+a new task also depends on `candidateUsers`. If you name people there, only they get a mail, and the
+members of the candidate groups find the task in their list without a mail, see
+[Notifications](Notifications#who-gets-a-mail).
 
 How these fit together in a running application is easier to read as code than as a list. The
 blueprint
