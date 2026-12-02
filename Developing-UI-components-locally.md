@@ -296,7 +296,9 @@ The cockpit lists a workflow module only for some users, and a cockpit user inte
 parts of a module which belong to no case from this list, for example a button in its header. Your
 module decides who is on the list with the groups it registers, see
 [Who sees which workflow module](Security#who-sees-which-workflow-module). A module which registered groups is
-listed for the members of one of them. A module which registered no groups is listed for everybody.
+listed for the members of one of them. A module which registered no groups, or an empty list, is
+listed for nobody, and asking for it by its id answers 404. So give your module a
+`WorkflowModuleDetailsProvider` bean which names its groups.
 The groups of a user are completed by the group hierarchies of all registered modules first.
 
 The simulator answers this list the same way. For the user you switched to, it is at

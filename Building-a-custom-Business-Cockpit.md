@@ -179,7 +179,7 @@ The delivered application answers five times, and each answer is a controller of
 | the current user's tasks | `/gui/api/v1/current-user` | Only what is mine personally |
 | the tasks of my roles | `/gui/api/v1/user-roles` | What my groups may take and nobody assigned to me |
 | the workflow list | `/gui/api/v1` | The business cases, one case, the search, and the tasks of a case |
-| the workflow modules | `/gui/api/v1` | Which modules this user may load parts from |
+| the workflow modules | `/gui/api/v1` | Which modules this user may load parts from, without the modules which name no group |
 
 Copy the five and narrow what they return to what your rules require. The rule the delivered ones
 apply is described under [Who sees which workflow](Security#who-sees-which-workflow), and it is a

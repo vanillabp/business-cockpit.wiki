@@ -376,9 +376,30 @@ public interface WorkflowModuleDetailsProvider {
 
 The cockpit adapter asks the bean when it registers the module, and the registration carries the
 groups. A member of one of these groups sees the module. A module without such a bean, or with an
-empty list, is seen by everybody. There is one bean per module, and two beans for the same module
-stop the application from starting. The workflow module may bring the bean itself, so the
-application does not have to know about it.
+empty list, is seen by nobody. So every workflow module brings this bean. There is one bean per
+module, and two beans for the same module stop the application from starting. The workflow module
+may bring the bean itself, so the application does not have to know about it.
+
+A module which names no group is called dangling. It is in nobody's list, and asking for it by its
+id answers 404 to everybody. So a user interface loads none of its forms and pages. When the cockpit
+stores such a registration, it logs a warning which names the module and the bean:
+
+```
+The workflow module 'loan-approval' registered without any group it is accessible to, so it is
+hidden from every user and no user can load its forms. Add a bean which implements
+WorkflowModuleDetailsProvider to the workflow module and name the groups in getAccessibleToGroups():
+every candidate group of its user tasks and every group which may see its cases.
+```
+
+The warning shows once for each change of the registration. A module which registers again with
+the same values at its next start does not log it again.
+
+A cockpit of your own may want a view which shows dangling modules, for example a page for
+administrators. Its controller returns a `WorkflowModuleVisibility` with
+`includeDanglingWorkflowModules` set to `true`, or `WorkflowModuleVisibility.everyWorkflowModule()`,
+which lets every module through. `null` counts as `false`, and so does the constructor which takes
+only the groups. See
+[Building a custom Business Cockpit](Building-a-custom-Business-Cockpit#the-controllers-you-write-yourself).
 
 The dev shell simulator answers the list of modules by the same rule, so a test of a workflow
 module can prove who sees it, see
