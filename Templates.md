@@ -150,6 +150,12 @@ The two search texts are rendered once, in the first language of the list. Searc
 user typed, not a text a user reads, so a second copy of it in another language would only make the
 index bigger.
 
+A search template is handed the rendered titles as well, so it can join them instead of building
+them again. `task-fulltext-search.ftl` gets `taskTitle`, `taskDefinitionTitle` and `workflowTitle`,
+and `workflow-fulltext-search.ftl` gets `workflowTitle`. Each of them holds the titles of all
+languages, by language. `taskLanguages` and `workflowLanguages` list the languages of
+`i18n-languages`.
+
 Without templates the cockpit reports the names written in the BPMN files. Those names exist in one
 language, and `bpmn-description-language` says which. That is why the key is mandatory for a module
 without templates and optional for one with them.
