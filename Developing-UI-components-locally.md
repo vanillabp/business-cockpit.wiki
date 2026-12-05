@@ -85,7 +85,7 @@ What it does:
 
 A dev shell has to fit the user interface it stands in for, so it lives with that user interface.
 A cockpit generated with the skill
-[`business-cockpit-creator`](https://github.com/vanillabp/business-cockpit/tree/main/skills/business-cockpit-creator)
+[`business-cockpit-creator`](https://github.com/vanillabp/skills/tree/main/skills/business-cockpit-creator)
 brings one dev shell package for each framework its workflow modules use,
 `<scope>/bc-dev-shell-<framework>`, with the scope of your organisation. It takes the theme and the
 types from the same packages as the cockpit. Its entry point follows the framework:

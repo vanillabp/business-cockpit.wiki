@@ -155,9 +155,10 @@ module needs a workbench, and that is the dev shell rather than a running cockpi
 
 Those three boundaries are written down, in enough detail to build a user interface without reading
 the React sources, in the skill
-[skills/business-cockpit-creator](https://github.com/vanillabp/business-cockpit/tree/main/skills/business-cockpit-creator)
-of this repository. Install it with
-`gh skill install vanillabp/business-cockpit business-cockpit-creator`.
+[business-cockpit-creator](https://github.com/vanillabp/skills/tree/main/skills/business-cockpit-creator)
+in [vanillabp/skills](https://github.com/vanillabp/skills). Install it with
+`gh skill install vanillabp/skills business-cockpit-creator`. Its front matter names the version of
+the cockpit it is written for.
 
 It is written in the skill format, so an agent can load it. The agent asks what your organisation
 wants, generates the user interface in your framework and your component library, and on request
