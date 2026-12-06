@@ -426,7 +426,7 @@ class LoanApprovalInventoryClient {
 loan-approval:
   inventory:
     base-url: https://inventory.example.com/api
-    read-timeout: 2s
+    read-timeout: PT2S
 ```
 
 Your module then injects `LoanApprovalInventory`. The empty sub-interface gives the module a bean
@@ -435,7 +435,8 @@ for example different timeouts: each imports the generated interface into a grou
 a prefix of its own. Values the two share are yours to write twice, or to bring in a library of
 your own.
 
-Timeouts, redirects, default headers and an SSL bundle are Spring Boot's own keys. `support` adds a
+Timeouts, redirects, default headers and an SSL bundle are Spring Boot's own keys. A key which
+holds a time takes an ISO-8601 duration only, such as `PT2S`. `support` adds a
 proxy, `verify-ssl: false` for test systems, logging with bodies, retries, an OAuth token of the
 client credentials grant and `connection-pool-size`. A group without `base-url`, a key nobody
 reads, an incomplete proxy or an OAuth client without credentials stops the start. All problems of
@@ -631,7 +632,7 @@ public class LoanApprovalClients {
 
 ```properties
 loan-approval.inventory.base-url=https://inventory.example.com/api
-loan-approval.inventory.read-timeout=2s
+loan-approval.inventory.read-timeout=PT2S
 ```
 
 Add the extension `quarkus-rest-client-jackson`. Timeouts, redirects, default headers, TLS, a proxy,

@@ -6,6 +6,12 @@ If you are setting a deployment up, start the application and follow what it pri
 report every gap in one start, each line naming the key which fills it, so the list below is the
 reference rather than the first thing to read.
 
+Every key which holds a time takes an ISO-8601 duration, on both sides and on every platform:
+`PT0.5S`, `PT10S`, `PT5M`, `PT12H`, `P7D`. A number without a unit, or a short form like `10s`,
+ends the start. Spring Boot reads a number as milliseconds and Quarkus reads it as seconds, so the
+cockpit reads neither. The message shows the ISO form of what you probably meant, for a number the
+form of that many milliseconds.
+
 1. [What the cockpit server needs](#what-the-cockpit-server-needs)<br>
    The database and how it stores a key with a dot, the name, and the account workflow modules
    report with.
@@ -159,10 +165,10 @@ The live updates of the two lists:
 
 | Key | Default | What it is |
 |---|---|---|
-| `business-cockpit.gui-sse.update-interval` | `500` | Milliseconds between two flushes to one browser |
+| `business-cockpit.gui-sse.update-interval` | `PT0.5S` | The time between two flushes to one browser |
 | `business-cockpit.gui-sse.max-items-per-update` | `100` | How many items one flush may carry |
-| `business-cockpit.gui-sse.collecting-interval` | `250` | Milliseconds between two looks at what has been collected |
-| `business-cockpit.gui-sse.filtering-interval` | `250` | Milliseconds between two decisions which browser a change concerns |
+| `business-cockpit.gui-sse.collecting-interval` | `PT0.25S` | The time between two looks at what has been collected |
+| `business-cockpit.gui-sse.filtering-interval` | `PT0.25S` | The time between two decisions which browser a change concerns |
 | `business-cockpit.gui-sse.max-known-ids-per-stream` | `2000` | How many ids of tasks and workflows one browser tab is remembered to show |
 
 The collector looks at every browser once per `collecting-interval`. A browser gets a flush only if
@@ -386,7 +392,7 @@ the keys of both. These stand below `vanillabp.cockpit`.
 | `rest.authentication.oauth.base-url` | Where tokens are issued, and with it the choice of the client credentials flow |
 | `rest.authentication.oauth.client-id`, `rest.authentication.oauth.client-secret` | The client the token is asked for |
 | `rest.authentication.oauth.basic` | `true` sends the client in an `Authorization` header rather than in the token request |
-| `rest.connect-timeout`, `rest.read-timeout` | How long connecting and answering may take, as a number of milliseconds or written with a unit (`1500ms`, `PT20S`); 1.5 and 10 seconds by default |
+| `rest.connect-timeout`, `rest.read-timeout` | How long connecting and answering may take, as an ISO-8601 duration such as `PT20S`; `PT1.5S` and `PT10S` by default. Version 1 counted milliseconds, and `1500` now ends the start with `PT1.5S` |
 | `rest.proxy.host`, `rest.proxy.port` | The HTTP proxy the cockpit server is reached through |
 | `rest.proxy.username`, `rest.proxy.password` | The account that proxy expects, where it expects one |
 | `rest.verify-ssl` | `false` switches the certificate check off altogether |

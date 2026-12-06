@@ -870,7 +870,7 @@ change, see [When a user leaves](#when-a-user-leaves).
 | Key | Default | What it does |
 |---|---|---|
 | `business-cockpit.user-directory.type` | none | `keycloak` or `ldap` |
-| `business-cockpit.user-directory.cache-duration` | `PT14H` | How long a user is kept with its groups. `0` asks the directory on every request |
+| `business-cockpit.user-directory.cache-duration` | `PT14H` | How long a user is kept with its groups. `PT0S` asks the directory on every request |
 | `business-cockpit.user-directory.cache-clear-cron` | `0 0 2 * * *` | When every user is forgotten, a cron expression of Spring with six fields. `-` switches this off |
 
 A wrong value of these keys stops the start, and the message shows a line to copy.
