@@ -313,9 +313,10 @@ change to the aggregate a change to the cockpit's data.
 
 Some numbers cannot be stored. Over Kafka every number arrives as a decimal, and MongoDB keeps a
 decimal in 34 digits, so a number with more digits, like `new BigDecimal(0.1)` gives it, is refused.
-Over REST a decimal number arrives as a `double` and is stored rounded, and a whole number beyond the
-range of a `long` is refused. Round such a value before you report it, with `MathContext.DECIMAL128`
-for example. The cockpit does not store a report with a refused value. Over REST it answers `422`,
+Over REST a decimal number arrives as a `double` and is stored rounded. A whole number beyond the
+range of a `long` is stored as a decimal with all its digits, up to 34 of them, and one with more
+digits is refused. Round such a value before you report it, with `MathContext.DECIMAL128` for
+example. The cockpit does not store a report with a refused value. Over REST it answers `422`,
 and over Kafka it skips the record. Both log an error which names the task or the case, so such a
 report does not hold up the reports behind it.
 

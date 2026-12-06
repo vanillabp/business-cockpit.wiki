@@ -140,6 +140,13 @@ no initiator makes the cockpit notify these users about their own actions.
 Each user gets each kind of notification about one task at most once per medium. A unique index on
 the outbox makes sure of that, so two runs which see the same change do not send two mails.
 
+These rules are checked twice: when the mail is planned, and again right before it is sent. A
+planned mail waits in the outbox until the next run, and longer when sending fails. If in the
+meantime the user left the user directory, switched the medium off, or can no longer see the task,
+the mail is dropped. The same happens when the workflow module now suppresses mails for the task,
+when a new task already ended, when a personal candidate is no longer one, and when the recipient of
+`COMPLETED` or `CANCELED` is no longer the assignee. Who caused the change is not checked again.
+
 ## What the workflow module decides
 
 A workflow module sets `notificationDelivery` on the details of a user task. It decides per task
@@ -206,7 +213,8 @@ notification again, set its `attempts` field in MongoDB back to `0`.
 
 Some cases are not failures and are not retried. A user without any address is skipped with a log
 line. An address stored before addresses were checked, which is not one mailbox, is skipped with a
-warning. A task which no longer exists drops its open notifications.
+warning. A task which no longer exists drops its open notifications, and so does a mail which no
+longer fits the task or the recipient, see [Who gets a mail](#who-gets-a-mail).
 
 Sent documents are kept for `business-cockpit.notification.cleanup-sent-older-than`, 48 hours by
 default, and removed by a job which runs every `business-cockpit.notification.cleanup-interval`,
