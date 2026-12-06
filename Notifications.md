@@ -145,7 +145,8 @@ planned mail waits in the outbox until the next run, and longer when sending fai
 meantime the user left the user directory, switched the medium off, or can no longer see the task,
 the mail is dropped. The same happens when the workflow module now suppresses mails for the task,
 when a new task already ended, when a personal candidate is no longer one, and when the recipient of
-`COMPLETED` or `CANCELED` is no longer the assignee. Who caused the change is not checked again.
+`COMPLETED` or `CANCELED` is no longer the assignee. Who caused the change is not checked again. A
+dropped mail is not retried, see [Delivery, retries and several cockpit instances](#delivery-retries-and-several-cockpit-instances).
 
 ## What the workflow module decides
 
@@ -202,7 +203,8 @@ Each recipient gets a mail of their own, so no address is shown to other recipie
 
 Every planned mail is a document in the collection `notification_outbox`, one per user task, kind,
 recipient and medium. The send step groups the open documents by task, kind and medium and hands
-each group to the medium in one call. A document is marked as sent once its mail went out.
+each group to the medium in one call. A document is marked as sent once its mail went out: the
+field `sentAt` holds the time.
 
 When a mail cannot be sent, the document stays open and is tried again in the next run. The e-mail
 medium tells the cockpit which recipients failed, so the others are not mailed twice. Each failed
@@ -214,9 +216,14 @@ notification again, set its `attempts` field in MongoDB back to `0`.
 Some cases are not failures and are not retried. A user without any address is skipped with a log
 line. An address stored before addresses were checked, which is not one mailbox, is skipped with a
 warning. A task which no longer exists drops its open notifications, and so does a mail which no
-longer fits the task or the recipient, see [Who gets a mail](#who-gets-a-mail).
+longer fits the task or the recipient, see [Who gets a mail](#who-gets-a-mail). A dropped document
+is not marked as sent. It gets `droppedAt`, the time it was dropped, and `droppedBecause`, the check
+it failed, like `the user no longer sees the task`. It is never sent or retried, and setting
+`attempts` back does not bring it back. So a document is in one of three states: open (neither
+field), sent (`sentAt`) or dropped (`droppedAt`). A cockpit before 1.0 does not know `droppedAt`
+and would send dropped documents, so do not run it against the same database afterwards.
 
-Sent documents are kept for `business-cockpit.notification.cleanup-sent-older-than`, 48 hours by
+Sent and dropped documents are kept for `business-cockpit.notification.cleanup-sent-older-than`, 48 hours by
 default, and removed by a job which runs every `business-cockpit.notification.cleanup-interval`,
 hourly by default.
 
