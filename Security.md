@@ -321,6 +321,10 @@ the module's own address never reaches it.
 The request is forwarded as it is. The cookie goes along, because a browser sends it to the cockpit
 and the proxy strips only the headers which belong to a single hop. That is what carries the user
 into the workflow module. The proxy passes on every cookie and the `Authorization` header.
+The `X-Forwarded-*` headers are the exception. The proxy drops them unless the cockpit trusts the
+address a request comes from, and trusting every address lets a client pass its own values to the
+module. See
+[The headers a module gets from the proxy](Connecting-a-workflow-module#the-headers-a-module-gets-from-the-proxy).
 
 The cockpit checks first. A request below `/wm/` needs the login of the cockpit, the same cookie
 the GUI API needs. Without it the cockpit answers 401 and does not forward the request, also with a

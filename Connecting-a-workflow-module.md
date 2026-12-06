@@ -12,6 +12,9 @@ This page is the setup. What your business code then writes is on
    The ways a report travels, and how to choose one.
 1. [How a module registers itself](#how-a-module-registers-itself)<br>
    What happens at startup, and what a cockpit which is down changes about it.
+1. [The headers a module gets from the proxy](#the-headers-a-module-gets-from-the-proxy)<br>
+   Why a module gets no `X-Forwarded-*` headers by default, and which value of `trusted-proxies`
+   is safe.
 1. [What the cockpit asks back](#what-the-cockpit-asks-back)<br>
    The endpoints your module answers once it is registered.
 1. [What a module takes from `support`](#what-a-module-takes-from-support)<br>
@@ -224,6 +227,63 @@ path back once it registers again with valid values.
 It happens after the workflow modules are deployed rather than during the deployment. On Quarkus the
 outbox store creates its table in a startup step of its own, and an entry written any earlier would
 find no table. Both platforms do it at the same point, so the two behave alike.
+
+## The headers a module gets from the proxy
+
+By default a module behind `/wm/<id>/` gets no `X-Forwarded-*` header. If your module does not read
+these headers, and the modules and blueprints of VanillaBP do not, you can skip this section. If it
+reads its id from `X-Forwarded-Prefix`, or builds links with `server.forward-headers-strategy`, set
+`trusted-proxies` in the cockpit to the addresses of your ingress, and never to `.*`.
+
+The cockpit forwards with the Spring Cloud gateway. The gateway works out these headers for every
+request, and then removes them again unless a proxy is trusted. The key is
+`spring.cloud.gateway.server.webmvc.trusted-proxies`. Its value is a regular expression of Java,
+and it has to match the whole address the request comes from, which is the address of your ingress
+when there is one:
+
+```yaml
+spring:
+  cloud:
+    gateway:
+      server:
+        webmvc:
+          # the two addresses of the ingress, and nothing else
+          trusted-proxies: '10\.0\.0\.5|10\.0\.0\.6'
+```
+
+Once the key has any value, every request gets the headers, from a trusted address or not. The value
+only decides what happens to the headers a client sent itself. This is what a module receives. The
+client sends `X-Forwarded-Prefix: /wm/another-module` in the right column:
+
+| `trusted-proxies`                 | the client sends no such header | the client sends its own `X-Forwarded-Prefix`                      |
+|-----------------------------------|---------------------------------|--------------------------------------------------------------------|
+| not set                           | no `X-Forwarded-*` header       | no `X-Forwarded-*` header                                          |
+| `.*`                              | `X-Forwarded-Prefix: /wm/<id>`  | `X-Forwarded-Prefix: /wm/another-module,/wm/<id>`                  |
+| matches the client (your ingress) | `X-Forwarded-Prefix: /wm/<id>`  | `X-Forwarded-Prefix: /wm/another-module,/wm/<id>`                  |
+| does not match the client         | `X-Forwarded-Prefix: /wm/<id>`  | `X-Forwarded-Prefix: /wm/<id>`, the value of the client is removed |
+
+`X-Forwarded-Host`, `X-Forwarded-Proto`, `X-Forwarded-Port`, `X-Forwarded-For` and `Forwarded`
+behave the same way. A trusted client's value comes first, and the cockpit appends its own after a
+comma. There is one exception: of `X-Forwarded-For`, the cockpit keeps only the addresses the
+pattern trusts. So the address of the browser, which your ingress reports there, is dropped unless
+the pattern matches it too.
+
+**Do not use `.*`.** It trusts the headers of every client. Whoever reaches the cockpit directly,
+past the ingress, can send `X-Forwarded-Prefix: /wm/other-module`, and your module sees this value
+in front of the real one. If the module takes its id, and with it its roles, from this header, that
+is a way to act as another module. `.*` is safe only when nothing but the ingress can reach the
+cockpit, and the ingress replaces these headers instead of passing on what the browser sent.
+
+Use a pattern of the addresses of your ingress instead. Make the ingress replace the
+`X-Forwarded-*` headers of the browser, because a trusted value comes first. Best of all, let your
+module know its id from its own configuration, and do not read it from a header at all.
+
+The cockpit itself sets no `server.forward-headers-strategy`. Spring Boot picks `native` on its own
+when it finds that it runs on Kubernetes, and then Tomcat reads some of these headers before the
+gateway does. Check what your module receives on your own platform once.
+
+Up to 0.4.x the cockpit's proxy always sent these headers. See the
+[upgrade notes](https://github.com/vanillabp/business-cockpit/blob/main/UPGRADE.md#a-module-behind-the-proxy-gets-no-forwarded-headers-until-you-trust-a-proxy).
 
 ## What the cockpit asks back
 
