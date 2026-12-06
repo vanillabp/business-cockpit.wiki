@@ -59,6 +59,20 @@ Every entry lies below `/wm/<workflowModuleId>/`, where the cockpit serves the m
 proxy. That is the origin of the cockpit, so a Content Security Policy needs nothing beyond
 `script-src 'self'`.
 
+The proxy passes the path on as the browser sent it, still encoded. It only replaces
+`/wm/<workflowModuleId>/` with the path of the module's `workflow-module-uri`. So a business id
+with a slash, sent as `%2F` in a path like `/wm/<workflowModuleId>/api/loan-request/a%2Fb`, reaches
+the module as `/api/loan-request/a%2Fb`, one segment and not two. Other escapes such as `%20` or
+`%C3%A4` stay as they are too. The query reaches the module with the same names and values, but the
+proxy writes it anew, so a space may arrive as `%20` where the browser sent `+`.
+
+An encoded slash is allowed below `/wm/` only. Anywhere else the cockpit refuses it with `400`, as
+Spring Security does by default, and below `/wm/` it refuses a path whose `%2F` would form a `.` or
+`..` segment. An application which defines its own `HttpFirewall` bean keeps it, and then decides
+itself whether an encoded slash gets through. A workflow module which runs on Tomcat has to accept
+`%2F` itself as well, because Tomcat refuses it with `400` by default. Set `encodedSolidusHandling`
+of its connector to `decode` or `passthrough`, and allow the encoded slash in its own firewall.
+
 ```mermaid
 flowchart LR
     UI["Cockpit user interface<br>registry and loader"]

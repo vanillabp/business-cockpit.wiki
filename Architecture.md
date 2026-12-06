@@ -92,6 +92,10 @@ served from. From then on the cockpit offers a path of its own for that module a
 everything below it, so the browser loads the form from the cockpit's address even though the
 workflow module produced it. That is what keeps the browser on one origin.
 
+The path is forwarded as the browser sent it, still encoded, so a business id written with `%2F`
+stays one segment of the path. [Loading the parts of a workflow module](Loading-the-parts-of-a-workflow-module#self-contained-es-modules)
+says what is passed on and what is refused.
+
 What a workflow module offers this way is named in one file, `bc-manifest.json`: the form of a user
 task, the page of a business case, and the columns of the two lists. A module may offer more, a
 button in the header for instance, for a cockpit which asks for it.
