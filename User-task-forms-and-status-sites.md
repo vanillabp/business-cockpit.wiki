@@ -146,7 +146,7 @@ export const userTaskListColumns: ColumnsOfUserTaskFunction = (userTask) => [
 ```
 
 `path` reaches into what you reported. `details.customer.name` is the `details` map of
-[Reporting workflows and user tasks](Reporting-workflows-and-user-tasks), so the column and the
+[Reporting workflows and user tasks](https://github.com/vanillabp/business-cockpit-spi-for-java/wiki/Reporting-workflows-and-user-tasks), so the column and the
 provider method have to agree on the key. `path` is also what the columns of different rows are
 merged by, and what the cockpit sorts by on the server.
 

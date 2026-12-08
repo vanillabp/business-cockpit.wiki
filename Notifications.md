@@ -131,7 +131,7 @@ nothing for it. Users admitted as readers with `admittedUsers` never get a mail 
 
 The cockpit leaves out the user who caused a change. It reads that from the `initiator` the
 workflow module reports with each change, see
-[Reporting workflows and user tasks](Reporting-workflows-and-user-tasks#who-caused-it-the-initiator).
+[Reporting workflows and user tasks](https://github.com/vanillabp/business-cockpit-spi-for-java/wiki/Reporting-workflows-and-user-tasks#who-caused-it-the-initiator).
 This applies to every recipient of a new task, however they see it: as the assignee, through a
 candidate group, or because the task names nobody. It also applies to a new personal candidate and
 to the assignee of a completed task. `FORCE` does not change this. A workflow module which reports
@@ -162,7 +162,7 @@ whether the users' own settings count:
 `FORCE` does not widen the set of recipients. The rules of [Who gets a mail](#who-gets-a-mail) still
 apply, so a user who was away for longer than the active window or who cannot see the task gets no
 mail. A forced task which names people as candidates is mailed to these people only. How to set the field is described in
-[Reporting workflows and user tasks](Reporting-workflows-and-user-tasks).
+[Reporting workflows and user tasks](https://github.com/vanillabp/business-cockpit-spi-for-java/wiki/Reporting-workflows-and-user-tasks).
 
 ## What a mail looks like
 

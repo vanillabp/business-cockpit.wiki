@@ -94,9 +94,9 @@ cockpit is only the place it is shown in.
 
 1. [Connecting a workflow module](Connecting-a-workflow-module)<br>
    The one dependency, how a module registers itself, and the two ways its reports travel.
-1. [Reporting workflows and user tasks](Reporting-workflows-and-user-tasks)<br>
-   The provider methods your business code writes, the business data a list column is filled from,
-   and reporting a change from your own code.
+1. [Reporting workflows and user tasks](https://github.com/vanillabp/business-cockpit-spi-for-java/wiki/Reporting-workflows-and-user-tasks)<br>
+   In the wiki of the cockpit's SPI for Java: the provider methods your business code writes, the
+   business data a list column is filled from, and reporting a change from your own code.
 1. [Templates](Templates)<br>
    Rendering titles and search texts from templates, per language, and what a template is handed.
 1. [User task forms and status sites](User-task-forms-and-status-sites)<br>

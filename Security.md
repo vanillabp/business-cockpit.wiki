@@ -435,7 +435,7 @@ The rule the delivered application applies is this. A business case shows up for
 counted are the ones from the section above, so the list follows the same widening as everything
 else. A case which names neither is open to everybody. Both values are what your
 `@WorkflowDetailsProvider` set, described on
-[Reporting workflows and user tasks](Reporting-workflows-and-user-tasks).
+[Reporting workflows and user tasks](https://github.com/vanillabp/business-cockpit-spi-for-java/wiki/Reporting-workflows-and-user-tasks).
 
 Opening one case by its id follows the same rule. A case the user may not see is answered as
 unknown, which is the same answer an id that was never reported gets, so the answer itself tells
@@ -484,7 +484,7 @@ the form shut. So the rule reads: the user is admitted, or the user is a candida
 
 What such a reader may then do is the module's question, not the cockpit's. The cockpit lists the
 task and opens the module's form, and the form decides what it shows, down to showing nothing at
-all. [Reporting workflows and user tasks](Reporting-workflows-and-user-tasks) says how a details
+all. [Reporting workflows and user tasks](https://github.com/vanillabp/business-cockpit-spi-for-java/wiki/Reporting-workflows-and-user-tasks) says how a details
 provider fills the list.
 
 The delivered application offers that rule in three shapes, and the user interface uses all of them:

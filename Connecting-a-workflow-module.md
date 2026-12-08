@@ -1,6 +1,6 @@
 A workflow module reaches the cockpit through one dependency and a handful of configuration keys.
 This page is the setup. What your business code then writes is on
-[Reporting workflows and user tasks](Reporting-workflows-and-user-tasks).
+[Reporting workflows and user tasks](https://github.com/vanillabp/business-cockpit-spi-for-java/wiki/Reporting-workflows-and-user-tasks).
 
 1. [What has to be there already](#what-has-to-be-there-already)<br>
    The three things the cockpit adapter builds on, and why it needs each of them.
@@ -123,7 +123,7 @@ says which language the names in your BPMN files are written in.
 `by-application` where your details providers set the initiator themselves, which is the usual
 case, and `system` where this module knows no action a user causes. Nobody can work out later who
 caused a case, so a case which ran without an initiator stays without one.
-[Reporting workflows and user tasks](Reporting-workflows-and-user-tasks) says where the value comes
+[Reporting workflows and user tasks](https://github.com/vanillabp/business-cockpit-spi-for-java/wiki/Reporting-workflows-and-user-tasks) says where the value comes
 from and what happens when it is missing at runtime.
 
 A module whose user interface the cockpit cannot load writes the whole address of one of its own
@@ -324,7 +324,7 @@ It has six parts:
 
 - `io.vanillabp.spi.cockpit` comes from `io.vanillabp.businesscockpit:spi-for-java`, which `support`
   depends on. It holds the annotations and types your business code reports with, see
-  [Reporting workflows and user tasks](Reporting-workflows-and-user-tasks). VanillaBP's own SPI
+  [Reporting workflows and user tasks](https://github.com/vanillabp/business-cockpit-spi-for-java/wiki/Reporting-workflows-and-user-tasks). VanillaBP's own SPI
   comes along with it.
 - `io.vanillabp.cockpit.support.security.jwt` checks the token in the cookie.
   `PassiveJwtSecurityFilter` reads it on every request, and `JwtAuthenticationTokenMapper` turns

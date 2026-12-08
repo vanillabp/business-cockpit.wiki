@@ -120,7 +120,7 @@ later reports do not change them. Only taking a task over and assigning it in th
 change who has it. `admittedUsers` is read from every report, as before. If your workflow module
 handed tasks over by reporting them again, end the task and enter it again instead, for instance
 with a boundary event. See
-[Organizing user tasks](Reporting-workflows-and-user-tasks#organizing-user-tasks).
+[Organizing user tasks](https://github.com/vanillabp/business-cockpit-spi-for-java/wiki/Reporting-workflows-and-user-tasks#organizing-user-tasks).
 
 Everything is validated while the application starts. Version 1 found a broken setting when the
 first event arrived. Now the log of the first boot is what you work from, and every gap of the
@@ -131,7 +131,7 @@ read it, so a method which carried one served every version of your model. It pi
 and `@WorkflowDetailsProvider` has the same attribute. A method which names no version keeps serving
 every version, so an application which never wrote the attribute reports what it always reported.
 What a version may name, and what happens where the BPMS reports none, is in
-[Which versions of your model a method serves](Reporting-workflows-and-user-tasks#which-versions-of-your-model-a-method-serves).
+[Which versions of your model a method serves](https://github.com/vanillabp/business-cockpit-spi-for-java/wiki/Reporting-workflows-and-user-tasks#which-versions-of-your-model-a-method-serves).
 
 `template-loader-path` says where its directory is. Version 1 read a path without a prefix as a
 directory of the file system, and the cockpit server read the same kind of value as a classpath
@@ -149,7 +149,7 @@ and the engine's work fails with it. Old cases keep what they have. Nobody can w
 started a case which ran without an initiator. That is why you are asked once, instead of the field
 being switched on quietly. The entry `Every report names an initiator, and one new key says who
 answers it` in [UPGRADE.md](https://github.com/vanillabp/business-cockpit/blob/main/UPGRADE.md) is
-the short version, and [Who caused it](Reporting-workflows-and-user-tasks#who-caused-it-the-initiator)
+the short version, and [Who caused it](https://github.com/vanillabp/business-cockpit-spi-for-java/wiki/Reporting-workflows-and-user-tasks#who-caused-it-the-initiator)
 is the long one.
 
 ## What ends the first start

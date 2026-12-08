@@ -218,7 +218,7 @@ Nothing tells you at startup that the attribute is missing. The cockpit tells Va
 providers only read, so VanillaBP saves nothing after them and warns about nothing. A provider
 which writes the aggregate anyway is written by your own persistence, and the version attribute is
 then yours to add.
-[Reporting workflows and user tasks](Reporting-workflows-and-user-tasks) says why a provider is not
+[Reporting workflows and user tasks](https://github.com/vanillabp/business-cockpit-spi-for-java/wiki/Reporting-workflows-and-user-tasks) says why a provider is not
 saved for and why a change you make there is written all the same, and the platform's page
 [Workflow aggregates](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-aggregates)
 shows the ways out next to the other pairs of writers which meet this way.
@@ -259,7 +259,7 @@ your update finds no row left to write and your read is the one which pays.
 
 The first way out is the one to take: let the provider read. It is asked what the cockpit should
 show, and a provider which fills that in and changes nothing never brings a reader into this.
-[Reporting workflows and user tasks](Reporting-workflows-and-user-tasks#the-aggregate-is-there-to-be-read)
+[Reporting workflows and user tasks](https://github.com/vanillabp/business-cockpit-spi-for-java/wiki/Reporting-workflows-and-user-tasks#the-aggregate-is-there-to-be-read)
 says what a provider may ask for and what it should leave alone. A provider cannot keep the writing
 for the reporting path either, because it is not told which of the two it is in: a read reaches it
 as an `UPDATED` call, the same way a change does.

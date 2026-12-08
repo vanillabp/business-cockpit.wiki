@@ -385,7 +385,7 @@ the keys of both. These stand below `vanillabp.cockpit`.
 | `user-tasks-enabled` | `false` stops user tasks from being reported at all |
 | `workflow-list-enabled` | `false` stops workflows from being reported at all |
 | `template-loader-path` | The directory below which every module has its title templates, with `classpath:` or `file:` in front of it. A module's own key and its default directory are described on [Templates](Templates) |
-| `initiator-source` | Who answers the initiator of a report: `by-application` or `system`. It has no default, and an application which reports to the cockpit and leaves it out does not start. [Who caused it](Reporting-workflows-and-user-tasks#who-caused-it-the-initiator) says what each value means |
+| `initiator-source` | Who answers the initiator of a report: `by-application` or `system`. It has no default, and an application which reports to the cockpit and leaves it out does not start. [Who caused it](https://github.com/vanillabp/business-cockpit-spi-for-java/wiki/Reporting-workflows-and-user-tasks#who-caused-it-the-initiator) says what each value means |
 | `rest.base-url` | The address of the cockpit server's BPMS API, and with it the choice of REST |
 | `rest.authentication.basic` | `true` sends a basic authentication with every report |
 | `rest.authentication.username`, `rest.authentication.password` | The account it is sent with, which is the one the cockpit configured as `bpms-api.username` |
