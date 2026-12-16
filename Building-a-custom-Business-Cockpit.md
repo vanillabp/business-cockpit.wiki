@@ -54,7 +54,7 @@ It carries no version because the cockpit's BOM names it. The BOM names the vers
 cockpit's own artifacts and imports the VanillaBP BOM. It names no version of Spring Boot or Spring
 Cloud, so your application chooses its Spring Boot itself. Take the Spring Boot 4.1 line the cockpit
 is built with. Either `spring-boot-starter-parent` is the parent of your application, or your
-application imports `spring-boot-dependencies` next to the cockpit's BOM:
+application imports `spring-boot-dependencies` before the cockpit's BOM:
 
 ```xml
 <dependencyManagement>
@@ -76,6 +76,10 @@ application imports `spring-boot-dependencies` next to the cockpit's BOM:
   </dependencies>
 </dependencyManagement>
 ```
+
+Why the platform BOM comes first is explained in
+[Taking versions](https://github.com/vanillabp/adapter-platform-integration/wiki/Platform-integrations#taking-versions-the-platform-bom-first)
+in the VanillaBP wiki.
 
 The version the cockpit is built with is the one of `spring-boot-dependencies` in the root
 `pom.xml` of the `business-cockpit` repository. With the import, pin `spring-boot-maven-plugin` to

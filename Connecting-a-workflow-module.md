@@ -59,7 +59,10 @@ what the half for your engine does with your models, is in that adapter's own wi
 [Process-Engine-API](https://github.com/vanillabp/business-cockpit-process-engine-api-adapter/wiki).
 The Camunda 8 adapter is published once per Camunda 8 minor, so its version carries the line it was
 built for. The examples on this page show the release 1.0.0. Until it is out, take the snapshot of
-`main` of the repository instead.
+`main` of the repository instead. In your parent POM, import the BOM of your platform first, then
+`io.vanillabp:vanillabp-bom` and `business-cockpit-bom`, as
+[Taking versions](https://github.com/vanillabp/adapter-platform-integration/wiki/Platform-integrations#taking-versions-the-platform-bom-first)
+in the VanillaBP wiki explains.
 
 ```xml
 <dependency>
@@ -539,9 +542,10 @@ A workflow module on Quarkus depends on `business-cockpit-quarkus-support` inste
 </dependency>
 ```
 
-You can leave the version out if your application imports `business-cockpit-bom` next to
+You can leave the version out if your application imports `business-cockpit-bom` after
 `quarkus-bom`. The cockpit's BOM names only the cockpit's own artifacts and the VanillaBP BOM, so the
-versions Quarkus brings stay as they are. Without it, name the version yourself, as above.
+versions Quarkus brings stay as they are. Without it, name the version yourself, as above. The order
+of the BOMs is explained in [Taking versions](https://github.com/vanillabp/adapter-platform-integration/wiki/Platform-integrations#taking-versions-the-platform-bom-first).
 
 It has the same parts as on Spring Boot, in the same packages:
 
