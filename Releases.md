@@ -41,6 +41,14 @@ once per Camunda 8 minor, the same way VanillaBP's own Camunda 8 adapter is, bec
 build was compiled against is the lowest cluster version that build accepts. Its versions therefore
 carry the line, for example `1.0.0-8.9`.
 
+The CIB seven cockpit adapter carries a line in its version too, from 1.0.1 on: the CIB seven minor
+of the VanillaBP CIB seven adapter it is built for. `1.0.1-3.0` is version 1.0.1 for CIB seven 3.0.
+It uses engine classes which CIB seven may change in any minor, so it fits one minor only. Unlike
+the Camunda 8 adapter it has one line, which follows the minor of the CIB seven adapter. 1.0.0 was
+released before the suffix and is for CIB seven 3.0. Its
+[wiki](https://github.com/vanillabp/business-cockpit-cibseven-adapter/wiki#supported-cib-seven-version)
+lists which version goes with which adapter.
+
 ## What each step asks of you
 
 ### Up to 0.4.0

@@ -58,7 +58,8 @@ what the half for your engine does with your models, is in that adapter's own wi
 [Operaton](https://github.com/vanillabp/business-cockpit-operaton-adapter/wiki),
 [Process-Engine-API](https://github.com/vanillabp/business-cockpit-process-engine-api-adapter/wiki).
 The Camunda 8 adapter is published once per Camunda 8 minor, so its version carries the line it was
-built for. The examples on this page show the release 1.0.0. Until it is out, take the snapshot of
+built for. The CIB seven adapter carries the CIB seven minor in its version from 1.0.1 on, for
+example `1.0.1-3.0`, because it fits one minor only. The examples on this page show the release 1.0.0. Until it is out, take the snapshot of
 `main` of the repository instead. In your parent POM, import the BOM of your platform first, then
 `io.vanillabp:vanillabp-bom` and `business-cockpit-bom`, as
 [Taking versions](https://github.com/vanillabp/adapter-platform-integration/wiki/Platform-integrations#taking-versions-the-platform-bom-first)
