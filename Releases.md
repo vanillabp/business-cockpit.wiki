@@ -30,7 +30,7 @@ upgrade to 1.0, never a target.
 | Your workflow module runs on | Use the cockpit adapters of |
 |---|---|
 | VanillaBP 1 | The version 1 adapters of the cockpit repository, up to and including 0.4.x |
-| VanillaBP 2 | The three cockpit adapter repositories, from 1.0 on |
+| VanillaBP 2 | The cockpit adapter repositories (Camunda 7, Camunda 8, Operaton, CIB seven, Process-Engine-API), from 1.0 on |
 
 The cockpit server itself is looser than that table suggests. What a workflow module reports travels
 over the REST or Kafka interfaces, and those keep their OpenAPI contracts across these versions, so
