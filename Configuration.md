@@ -132,6 +132,12 @@ All three topics or none. Naming one or two switches the ingestion off and says 
 `workerId` is only asked for once the topics are there, so a deployment reporting over REST never
 needs it.
 
+The cockpit checks no account for a message on these topics. Whoever may write to one of them acts
+like a workflow module with the account `bpms-api.username`: they can create, change and end user
+tasks and business cases, and register workflow modules. So protect the three topics with Kafka
+ACLs. Only the workflow modules may write to them, and only the cockpit may read them. See
+[Security](Security#what-the-cockpit-trusts).
+
 ## Titles, live updates and e-mails
 
 What the user interface shows about the application itself:

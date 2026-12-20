@@ -229,3 +229,9 @@ If `payment-reminder.ftl` exists in one of the three directories, it is rendered
 becomes the title. If no template of that name exists, the value stays what it is and becomes the
 title itself. So a fixed title for one task needs no file at all, and a special template for one
 task needs no configuration.
+
+**Do not set a title from user input unchanged.** The value is looked up as a template name first,
+whatever it holds. If a user enters a text which is the name of one of your templates, that
+template is rendered instead, with the data of the aggregate, and its result becomes the title.
+Put the input of a user into the aggregate instead, and write it into the title with a template.
+A template treats it as data and never as the name of another template.

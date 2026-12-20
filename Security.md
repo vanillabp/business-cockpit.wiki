@@ -24,6 +24,8 @@ describes.
    The three lists, the exclusion rule, and what knowing an id buys.
 1. [Who gets which live update](#who-gets-which-live-update)<br>
    Which browser hears about which change, and when new rights reach an open tab.
+1. [What the cockpit trusts](#what-the-cockpit-trusts)<br>
+   Who counts as a user, what is shared by all users of a task, and who acts like the BPMS API.
 1. [Putting an identity provider in front of it](#putting-an-identity-provider-in-front-of-it)<br>
    The two beans to write, and what has to stay in them.
 1. [A user directory for Keycloak or LDAP](#a-user-directory-for-keycloak-or-ldap)<br>
@@ -546,6 +548,10 @@ The note of a task or a case follows the same rule. Everybody who sees the entry
 note, change it and clear it, and nobody owns it. Once the entry has ended, the note can still be
 read, and writing it is refused with 409.
 
+The follow-up date of a task works like the note. There is one per task, not one per user.
+Everybody who sees the task may set it, change it and clear it, and sees the date somebody else
+set.
+
 ## What the GUI API answers when something goes wrong
 
 Every answer of the GUI API with a text body says `text/plain`, and every answer below `/gui/api/`
@@ -633,6 +639,32 @@ is how a new group or a substitute reaches an open tab without a new login: the 
 the user directory again. Until the stream ends, it keeps the rights it started with. The
 browser waits up to 15 seconds before it connects again, and the reload of the new stream catches
 up on what happened in between.
+
+## What the cockpit trusts
+
+The cockpit decides who sees what, but some things it takes as given. This is intended, and it is
+the part an operator has to secure outside the cockpit.
+
+**Every account which the identity provider lets in is a user of the cockpit.** The cockpit has no
+list of allowed users of its own. Every such user sees the user tasks which address nobody, the
+business cases which name no user and no group, and the whole user directory when they search for
+somebody to assign a task to. So restrict access at the identity provider: let in only the people
+who should work in the cockpit, for example by a group or a role of the client there.
+
+**The follow-up date of a task is one per task, like the note.** It is not one per user. Everybody
+who sees the task may set it and sees the date somebody else set, see
+[Who sees which user task](#who-sees-which-user-task). It is no private reminder.
+
+**Whoever may write to the Kafka topics acts like the account of the BPMS API.** When reports
+arrive over Kafka, the cockpit reads every message on its three topics as a report of a workflow
+module, and checks no account. Whoever can write to one of these topics can create, change and end
+user tasks and business cases, and register workflow modules, just like a module with the account
+`bpms-api.username`. So protect the topics with Kafka ACLs: only the workflow modules may write to
+them, and only the cockpit may read them. The keys are on
+[Configuration](Configuration#what-the-cockpit-server-needs).
+
+A title can also be read as the name of a template. Do not set a title from user input unchanged,
+see [Templates](Templates#naming-a-template-from-your-code).
 
 ## Putting an identity provider in front of it
 
