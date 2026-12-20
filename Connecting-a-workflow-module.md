@@ -13,8 +13,8 @@ This page is the setup. What your business code then writes is on
 1. [How a module registers itself](#how-a-module-registers-itself)<br>
    What happens at startup, and what a cockpit which is down changes about it.
 1. [The headers a module gets from the proxy](#the-headers-a-module-gets-from-the-proxy)<br>
-   Why a module gets no `X-Forwarded-*` headers by default, and which value of `trusted-proxies`
-   is safe.
+   Why a module gets no `X-Forwarded-*` headers by default, which value of `trusted-proxies` is
+   safe, and what changes on Kubernetes.
 1. [What the cockpit asks back](#what-the-cockpit-asks-back)<br>
    The endpoints your module answers once it is registered.
 1. [What a module takes from `support`](#what-a-module-takes-from-support)<br>
@@ -282,12 +282,55 @@ Use a pattern of the addresses of your ingress instead. Make the ingress replace
 `X-Forwarded-*` headers of the browser, because a trusted value comes first. Best of all, let your
 module know its id from its own configuration, and do not read it from a header at all.
 
-The cockpit itself sets no `server.forward-headers-strategy`. Spring Boot picks `native` on its own
-when it finds that it runs on Kubernetes, and then Tomcat reads some of these headers before the
-gateway does. Check what your module receives on your own platform once.
-
 Up to 0.4.x the cockpit's proxy always sent these headers. See the
 [upgrade notes](https://github.com/vanillabp/business-cockpit/blob/main/UPGRADE.md#a-module-behind-the-proxy-gets-no-forwarded-headers-until-you-trust-a-proxy).
+
+### On Kubernetes: `server.forward-headers-strategy: native`
+
+The cockpit itself sets no `server.forward-headers-strategy`. Spring Boot sets it to `native` on its
+own when it finds that it runs on Kubernetes. Then Tomcat reads `X-Forwarded-For`,
+`X-Forwarded-Proto`, `X-Forwarded-Host` and `X-Forwarded-Port` before the gateway sees the request.
+Tomcat changes the address of the client, the scheme, the host and the port of the request to what
+these headers say. It does this for every client whose address it trusts, and by default it trusts
+the loopback address and the private networks. On Kubernetes that is every pod of the cluster.
+Tomcat does not read `X-Forwarded-Prefix`.
+
+The gateway then works with the request as Tomcat changed it. This is what a module receives when
+the client sends `X-Forwarded-Prefix`, `X-Forwarded-Host`, `X-Forwarded-Proto` and
+`X-Forwarded-For`, and Tomcat trusts the client:
+
+| `trusted-proxies`                 | what a module receives with `native`                                                                                                                                      |
+|-----------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| not set                           | no `X-Forwarded-*` header, as without `native`                                                                                                                            |
+| `.*`                              | the prefix of the client comes first, as without `native`. Host and scheme carry the value of the client twice, `X-Forwarded-For` only the address the client named       |
+| matches the client (your ingress) | if the ingress sends `X-Forwarded-For`: only `X-Forwarded-Prefix: /wm/<id>`, the prefix of the ingress is dropped. Host, scheme and address are those the ingress reports |
+| does not match the client         | `X-Forwarded-Prefix: /wm/<id>`, as without `native`. But host, scheme, port and address are those the client claims, not those the cockpit saw                            |
+
+Two rows need a closer look:
+
+- **Your ingress loses its prefix.** An ingress puts the address of the browser into
+  `X-Forwarded-For`. Tomcat makes that address the address of the client, so the gateway no longer
+  sees the address of the ingress, and `trusted-proxies` does not match. The gateway drops the
+  `X-Forwarded-Prefix` of the ingress, and the module gets only `/wm/<id>`.
+- **A client past the ingress can set host, scheme and address.** The gateway drops the headers of a
+  client it does not trust, as without `native`. But it builds its own values from the request,
+  and Tomcat has already put the values of the client there. Only the prefix stays safe.
+
+To close the second gap, tell Tomcat to trust only your ingress, with the same addresses as
+`trusted-proxies`:
+
+```yaml
+server:
+  tomcat:
+    remoteip:
+      internal-proxies: '10\.0\.0\.5|10\.0\.0\.6'
+```
+
+A client which reaches the cockpit directly then gets the same headers as in the table further up.
+The first point stays: an ingress which sends `X-Forwarded-For` still loses its prefix. If your
+module needs the prefix of the ingress, set `server.forward-headers-strategy: none`, and the table
+further up holds on Kubernetes as well. The cockpit then ignores these headers itself too, for
+example when it builds the address the login at the provider returns to.
 
 ## What the cockpit asks back
 
