@@ -114,8 +114,12 @@ rule for its own endpoints: nothing which changes something on GET or on a form 
 is lost by it, and the user interface may log out by a plain link, so it stays this way.
 
 `business-cockpit.jwt.cookie.secure` is `false` by default, so the cookie works on a developer's
-machine without HTTPS. Set it to `true` for a deployment. If `business-cockpit.application-uri`
-starts with `https://` and the cookie is not secure, every start warns and shows the line to copy.
+machine without HTTPS. Set it to `true` for a deployment. A request which came over HTTPS gets a
+secure cookie even without the key, so the browser never sends that login over plain HTTP. Over
+plain HTTP the key alone decides. Behind a proxy which ends HTTPS, the cockpit sees HTTPS only if
+it reads the forwarded headers of the proxy (`server.forward-headers-strategy`). If
+`business-cockpit.application-uri` starts with `https://` and the cookie is not secure, every start
+warns and shows the line to copy.
 
 A deployment over HTTPS may name the cookie `__Host-bc` with `business-cockpit.jwt.cookie.name`. A
 browser then takes the cookie only from this host, only over HTTPS and only for the whole site, so
