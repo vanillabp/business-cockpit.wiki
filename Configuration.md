@@ -171,7 +171,7 @@ The forwarded headers of an ingress:
 
 | Key | Default | What it is |
 |---|---|---|
-| `business-cockpit.trust-forwarded-headers-of-private-networks` | `false` | `true` ends the warning that Tomcat trusts the forwarded headers of every client in a private network. It changes nothing else. See [On Kubernetes](Connecting-a-workflow-module#on-kubernetes-serverforward-headers-strategy-native) |
+| `business-cockpit.trust-forwarded-headers-of-private-networks` | `false` | For releases after 1.0.0. `true` ends the warning that Tomcat trusts the forwarded headers of every client in a private network. It changes nothing else. See [On Kubernetes](Connecting-a-workflow-module#on-kubernetes-serverforward-headers-strategy-native) |
 
 The live updates of the two lists:
 

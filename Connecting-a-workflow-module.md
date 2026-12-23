@@ -332,15 +332,22 @@ module needs the prefix of the ingress, set `server.forward-headers-strategy: no
 further up holds on Kubernetes as well. The cockpit then ignores these headers itself too, for
 example when it builds the address the login at the provider returns to.
 
-**The start warns about it.** As long as Tomcat trusts all private networks, every start of the
-cockpit logs a warning. It appears with `native`, whether you set it or Spring Boot chose it. There
-are three ways out:
+**The start warns about it.** 1.0.0 says nothing, but every later release logs a warning on each start
+as long as Tomcat reads these headers and trusts all private networks. Tomcat reads them in two cases:
+
+- The strategy is `native`, whether you set it or Spring Boot chose it.
+- `server.tomcat.remoteip.remote-ip-header` or `server.tomcat.remoteip.protocol-header` has a value.
+  Then the strategy does not matter, not even `none`, and it happens outside of Kubernetes as well.
+
+There are three ways out:
 
 1. Set `internal-proxies` as shown above. This is the best way, because only your ingress is trusted
-   then.
-2. Set `server.forward-headers-strategy: none`, if nobody needs these headers. The cockpit then sees
-   the address and the scheme the ingress calls it with. So a login at a provider may return to a
-   wrong address, and behind an ingress which ends HTTPS the login cookie is secure only with
+   then. If your strategy is `framework`, set it to `native` as well, because with `framework` Spring
+   reads the headers itself and trusts every client.
+2. Set `server.forward-headers-strategy: none`, if nobody needs these headers, and remove the two keys
+   `remote-ip-header` and `protocol-header` if you have them. The cockpit then sees the address and
+   the scheme the ingress calls it with. So a login at a provider may return to a wrong address, and
+   behind an ingress which ends HTTPS the login cookie is secure only with
    `business-cockpit.jwt.cookie.secure: true`.
 3. Tell the cockpit that you want it this way. Do this only if you do not know the addresses in
    advance, and something else lets nobody but the ingress reach the cockpit, for example a
