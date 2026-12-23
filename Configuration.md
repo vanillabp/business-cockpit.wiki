@@ -167,6 +167,12 @@ The session cookie:
 | `business-cockpit.jwt.cookie.same-site` | `lax` | The `SameSite` attribute: `lax`, `strict` or `none`. `none` needs `secure: true`, otherwise the start stops |
 | `business-cockpit.jwt.cookie.domain`, `.path` | `/` for the path | Where the cookie is sent |
 
+The forwarded headers of an ingress:
+
+| Key | Default | What it is |
+|---|---|---|
+| `business-cockpit.trust-forwarded-headers-of-private-networks` | `false` | `true` ends the warning that Tomcat trusts the forwarded headers of every client in a private network. It changes nothing else. See [On Kubernetes](Connecting-a-workflow-module#on-kubernetes-serverforward-headers-strategy-native) |
+
 The live updates of the two lists:
 
 | Key | Default | What it is |

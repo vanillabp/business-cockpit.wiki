@@ -117,7 +117,9 @@ is lost by it, and the user interface may log out by a plain link, so it stays t
 machine without HTTPS. Set it to `true` for a deployment. A request which came over HTTPS gets a
 secure cookie even without the key, so the browser never sends that login over plain HTTP. Over
 plain HTTP the key alone decides. Behind a proxy which ends HTTPS, the cockpit sees HTTPS only if
-it reads the forwarded headers of the proxy (`server.forward-headers-strategy`). If
+it reads the forwarded headers of the proxy (`server.forward-headers-strategy`). Let it trust these
+headers only from the proxy, see
+[On Kubernetes](Connecting-a-workflow-module#on-kubernetes-serverforward-headers-strategy-native). If
 `business-cockpit.application-uri` starts with `https://` and the cookie is not secure, every start
 warns and shows the line to copy.
 

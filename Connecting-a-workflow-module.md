@@ -332,6 +332,35 @@ module needs the prefix of the ingress, set `server.forward-headers-strategy: no
 further up holds on Kubernetes as well. The cockpit then ignores these headers itself too, for
 example when it builds the address the login at the provider returns to.
 
+**The start warns about it.** As long as Tomcat trusts all private networks, every start of the
+cockpit logs a warning. It appears with `native`, whether you set it or Spring Boot chose it. There
+are three ways out:
+
+1. Set `internal-proxies` as shown above. This is the best way, because only your ingress is trusted
+   then.
+2. Set `server.forward-headers-strategy: none`, if nobody needs these headers. The cockpit then sees
+   the address and the scheme the ingress calls it with. So a login at a provider may return to a
+   wrong address, and behind an ingress which ends HTTPS the login cookie is secure only with
+   `business-cockpit.jwt.cookie.secure: true`.
+3. Tell the cockpit that you want it this way. Do this only if you do not know the addresses in
+   advance, and something else lets nobody but the ingress reach the cockpit, for example a
+   NetworkPolicy of Kubernetes:
+
+   ```yaml
+   business-cockpit:
+     trust-forwarded-headers-of-private-networks: true
+   ```
+
+   This key changes nothing but the warning. Tomcat still trusts every private network.
+
+`server.tomcat.remoteip.trusted-proxies` does not help here. It adds addresses Tomcat trusts and
+takes none away.
+
+Spring Boot 4.2 has a new name for `server.forward-headers-strategy`:
+`server.request.header.forwarded.strategy`, with `web-server` instead of `native`. The old key still
+works, but Spring Boot does not start with both. The warning names the key which fits your
+application.
+
 ## What the cockpit asks back
 
 A registered module is asked questions, and it answers them on `workflow-module-uri`. The endpoints
