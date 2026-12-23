@@ -151,6 +151,10 @@ registered workflow modules as the cockpit does it, and the notification setting
 `/notifications`. It sends no notifications, so it offers no medium, and it keeps the settings in
 memory only.
 
+While no user is chosen, the simulator 1.0.0 answers `/app/current-user` with 200 and no body. Every
+later release answers 401, as the cockpit does. A dev shell of your own takes both answers for "no
+user is chosen", and any other error for an error.
+
 A workflow module which calls the official GUI API with the generated client points it at the
 simulator by one key, the address with the prefix:
 

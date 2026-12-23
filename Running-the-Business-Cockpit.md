@@ -183,8 +183,9 @@ java -Dspring.profiles.active=local,basic-auth -jar bc.jar
 curl -u test:test http://localhost:8080/gui/api/v1/app/current-user
 ```
 
-The answer carries the cookie `bc`, and a script can send that cookie instead of the password from
-then on.
+The answer is 200 without a body, because only this answer brings the login cookie `bc`. Send that
+cookie instead of the password from then on, and the same request answers the user. A request without
+any login gets 401.
 
 ## What the first start tells you
 
