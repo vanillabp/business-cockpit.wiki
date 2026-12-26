@@ -181,7 +181,8 @@ public BusinessCockpitTransport ourOwnTransport() {
 ```
 
 On Quarkus it is a `@Singleton` class or a `@Produces` method. The adapter declares its own transport
-as ArC's `@DefaultBean`, so yours wins without any qualifier.
+as a bean which steps aside for any other one: CDI's `@Reserve` in the releases built on Quarkus 4, ArC's
+`@DefaultBean` before. So yours wins without any qualifier.
 
 Such an application configures neither `vanillabp.cockpit.rest.base-url` nor
 `vanillabp.cockpit.kafka.bootstrap-servers`, and it starts all the same. The boot says that the
